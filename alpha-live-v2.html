@@ -534,6 +534,11 @@ button.stat-card{cursor:pointer;width:100%}
 .d24-head{color:#f0b90b;font-size:13px;font-weight:800;margin:2px 0 9px}
 .d24-head:before{content:"●";font-size:8px;margin-right:6px;vertical-align:2px}
 @media(max-width:480px){.dchart-head .ivbtn{padding:6px 10px;font-size:12px}.flow-cell .fv,.d24-cell .fv{font-size:14px}}
+/* 侧屏顶部三标签（2026-12-23）：K线图/聪明钱/资金流向，黄高亮紧凑 */
+.dtabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 0 12px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.dtab{min-height:36px;border:none;border-radius:9px;background:transparent;color:var(--mut);font-size:13px;font-weight:800;cursor:pointer;padding:7px 4px}
+.dtab.on{background:#f0b90b;color:#191200}
+.sm-degraded{opacity:.62}
 </style>
 </head>
 <body>
@@ -1960,7 +1965,7 @@ var AlphaApp = (function () {
     tickers: null, funding: null, pool: [], selected: null, search: "", stage: "mover",
     tab: "chips", verdicts: {}, stages: {}, ruleGroups: {}, alerts: {}, interval: "15m", detail: null, rules: null, lastUpdate: null,
     error: null, liqStatus: "idle", liqEvents: [], liqStream: null, failCount: 0,
-    loading: false, drawerOpen: false, drawerFull: false, view: "market", watch: [],
+    loading: false, drawerOpen: false, drawerFull: false, drawerTab: "kline", view: "market", watch: [],
     lastJudgedAt: null, majors: {}, majorsAt: null, majorsError: null, flashSignal: null, soundOn: false, gate: null, paramsError: null, paramsNotice: null, paramsCustom: false
   };
   var STAGES = [
@@ -2840,6 +2845,10 @@ var AlphaApp = (function () {
         var d = raw && raw.data; if (!d) throw new Error("smart-money空");
         var v = { shortTraders: d.shortTraders, longTraders: d.longTraders,
           longShortRatio: d.longShortRatio,
+          longQty: d.longTradersQty, shortQty: d.shortTradersQty,
+          longUsd: price && d.longTradersQty ? d.longTradersQty * price : null,
+          longAvgEntry: d.longTradersAvgEntryPrice, shortAvgEntry: d.shortTradersAvgEntryPrice,
+          longProfitShare: d.longTraders ? d.longProfitTraders / d.longTraders * 100 : null,
           shortUsd: price && d.shortTradersQty ? d.shortTradersQty * price : null,
           shortLossPct: price && d.shortTradersAvgEntryPrice ?
             (price - d.shortTradersAvgEntryPrice) / d.shortTradersAvgEntryPrice * 100 : null,
@@ -2948,6 +2957,7 @@ var AlphaApp = (function () {
             fetchedAt: sm ? sm.fetchedAt : null, dataTs: sm ? sm.updateTime : null,
             error: sm ? null : "无真实来源·不算：币安Smart Money无数据" };
           var smCal = "币安聪明钱样本·1h内才算";
+          parts.smartMoney = sm;
           metrics.shortLossPct = { value: sm ? sm.shortLossPct : null, meta: smMeta, proxy: true, caliber: smCal };
           metrics.shortPositionUsd = { value: sm ? sm.shortUsd : null, meta: smMeta, proxy: true, caliber: smCal };
           if (sm && sm.longShortRatio != null) {
@@ -3595,7 +3605,59 @@ var AlphaApp = (function () {
       "</div></section>";
   }
 
+  var DRAWER_TABS = [["kline", "K线图"], ["smart", "聪明钱"], ["flow", "资金流向"]];
+  function setDrawerTab(k) {
+    if (DRAWER_TABS.some(function (x) { return x[0] === k; })) state.drawerTab = k;
+    return state.drawerTab;
+  }
+  function renderDrawerTabs() {
+    return '<div class="dtabs" role="tablist">' + DRAWER_TABS.map(function (x) {
+      return '<button class="dtab' + (state.drawerTab === x[0] ? " on" : "") +
+        '" data-dtab="' + x[0] + '" role="tab" aria-selected="' +
+        (state.drawerTab === x[0]) + '">' + x[1] + "</button>";
+    }).join("") + "</div>";
+  }
+  /* 聪明钱页签：币安聪明钱样本代理（非官方接口），1h门控，过期/缺失降级不算 */
+  function renderSmartMoney() {
+    var d = state.detail, sm = d && d.symbol === state.selected && d.parts ? d.parts.smartMoney : null;
+    var res = { value: sm, meta: { kind: "smartmoney",
+      source: "binance smart-money bapi（非官方接口）",
+      fetchedAt: sm ? sm.fetchedAt : null, dataTs: sm ? sm.updateTime : null,
+      error: sm ? null : "无真实来源·不算：币安Smart Money无数据" } };
+    var st = gate ? gateStatus(res, "smartmoney") : "missing";
+    var degraded = st === "expired" || st === "missing" || st === "error";
+    function cell(label, val, cls) {
+      return '<div class="flow-cell"><div class="fl">' + label + '</div><div class="fv ' +
+        (val == null ? "mut" : (cls || "")) + '">' +
+        (val == null ? "— 数据不够·不算" : val) + "</div></div>";
+    }
+    function usd(v) { return v == null || !isFinite(v) ? null : fmtCompactVol(v) + " USDT"; }
+    function px(v) { return v == null || !isFinite(v) ? null : AlphaCharts.formatPrice(v); }
+    function pct(v) { return v == null || !isFinite(v) ? null : v.toFixed(1) + "%"; }
+    var body = !sm
+      ? '<div class="empty">聪明钱没数据·不算（币安Smart Money无返回）</div>'
+      : '<div class="flow-grid' + (degraded ? " sm-degraded" : "") + '">' +
+        cell("多头人数", sm.longTraders == null ? null : fmtNum(sm.longTraders) + " 人", "up") +
+        cell("空头人数", sm.shortTraders == null ? null : fmtNum(sm.shortTraders) + " 人", "dn") +
+        cell("多空比", sm.longShortRatio == null ? null : fmtNum(sm.longShortRatio)) +
+        cell("数据时刻", sm.updateTime ? fmtClock(sm.updateTime) + " · " + fmtDataAge(sm.updateTime) : null) +
+        cell("多头仓位", usd(sm.longUsd), "up") +
+        cell("空头仓位", usd(sm.shortUsd), "dn") +
+        cell("多头均价", px(sm.longAvgEntry)) +
+        cell("空头均价", px(sm.shortAvgEntry)) +
+        cell("多头盈利占比", pct(sm.longProfitShare), "up") +
+        cell("空头盈利占比", pct(sm.shortProfitShare), "dn") +
+        cell("空头亏损", sm.shortLossPct == null ? null : fmtPct(sm.shortLossPct, 1),
+          sm.shortLossPct > 0 ? "up" : "dn") +
+        "</div>";
+    return '<section class="flow-card"><div class="flow-head"><b>聪明钱</b>' +
+      '<span class="hint">币安聪明钱样本 ' + (gate ? badge(res, "smartmoney") : "") + "</span></div>" +
+      body +
+      '<p class="flow-note">币安聪明钱样本代理口径（非官方接口），仓位按现价折算；' +
+      "数据1h内才算，过期或缺失标不算，不造数。</p></section>";
+  }
   function openDrawer(sym) {
+    if (sym && sym !== state.selected) state.drawerTab = "kline";
     if (sym) state.selected = sym;
     state.drawerOpen = true;
     return state.drawerOpen;
@@ -3624,8 +3686,11 @@ var AlphaApp = (function () {
       renderHero("head") +
       '<div class="drawer-verdict"><div class="vmain ' + verdictClass(verdict) + '">' + esc(verdict) + '</div>' +
       '<div class="vreason">' + esc(reason) + ' · 数据不够 ' + degraded + '</div></div>' +
-      renderPriceChart() + renderFundsFlow() + renderDetail24() + renderHero("metrics") +
-      '<details class="fold"><summary>详细数据</summary>' + renderDetails() + '</details>' +
+      renderDrawerTabs() +
+      (state.drawerTab === "smart" ? renderSmartMoney()
+        : state.drawerTab === "flow" ? renderFundsFlow() + renderDetail24()
+        : renderPriceChart() + renderFundsFlow() + renderDetail24() + renderHero("metrics") +
+          '<details class="fold"><summary>详细数据</summary>' + renderDetails() + '</details>') +
       '</div></section>';
   }
 
@@ -3883,6 +3948,9 @@ var AlphaApp = (function () {
     document.querySelectorAll("[data-tab]").forEach(function (b) {
       b.onclick = function () { state.tab = b.getAttribute("data-tab"); render(); };
     });
+    document.querySelectorAll("[data-dtab]").forEach(function (b) {
+      b.onclick = function () { setDrawerTab(b.getAttribute("data-dtab")); render(); };
+    });
     document.querySelectorAll("[data-iv]").forEach(function (b) {
       b.onclick = function () { state.interval = b.getAttribute("data-iv"); loadDetail(state.selected).then(render).catch(render); };
     });
@@ -4008,6 +4076,7 @@ var AlphaApp = (function () {
     PARAMS_KEY: PARAMS_KEY, reevaluateCurrent: reevaluateCurrent, finalizeRules: finalizeRules,
     moverList: moverList, surgeList: surgeList, ruleClass: ruleClass, watchToggle: watchToggle, watchLoad: watchLoad, renderRulesParams: renderRulesParams, renderHero: renderHero, renderChecklist: renderChecklist, renderPool: renderPool, STAGES: STAGES, renderDetails: renderDetails,
     renderDrawer: renderDrawer, renderPriceChart: renderPriceChart, renderFundsFlow: renderFundsFlow, renderDetail24: renderDetail24, DRAWER_IVS: DRAWER_IVS, openDrawer: openDrawer, toggleDrawerFull: toggleDrawerFull, coinRow: coinRow,
+    DRAWER_TABS: DRAWER_TABS, setDrawerTab: setDrawerTab, renderDrawerTabs: renderDrawerTabs, renderSmartMoney: renderSmartMoney,
     closeDrawer: closeDrawer, ohlcText: ohlcText, KLINE_IVS: KLINE_IVS, coinTable: coinTable, fmtCompactVol: fmtCompactVol,
     _cgReset: function () { cgMem = {}; cgInflight = null; cgInflightIds = null; },
     _setCgFetch: function (f) { cgFetchImpl = f; },
