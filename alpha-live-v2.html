@@ -299,19 +299,12 @@ body{font-size:13px;line-height:1.42}
 }
 
 
-/* 顶部领涨+底部导航（2026-12-23老板定结构，手机紧凑） */
+/* 底部导航（手机紧凑） */
 .layout{padding-bottom:84px}
-.lead-sec,.list-sec{padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.list-sec{padding:12px 0 10px;border-bottom:1px solid var(--line)}
 .sec-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
 .sec-head h2{font-size:15px;margin:0}
 .sec-head .hint{font-size:10px;color:var(--mut)}
-.leadbar{display:flex;gap:8px;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scroll-snap-type:x mandatory;scrollbar-width:none}
-.leadbar::-webkit-scrollbar{display:none}
-.lcard{flex:0 0 38%;min-width:124px;scroll-snap-align:start;text-align:left;background:#0d1512;border:1px solid var(--line2);border-top:3px solid var(--gn);border-radius:8px;color:var(--txt);padding:9px 10px;cursor:pointer}
-.lcard .rk{font-size:10px;color:var(--mut)}
-.lcard .sym{font-size:15px;font-weight:800}
-.lcard .chg{font-size:14px;font-weight:700}
-.lcard .sub{font-size:10px;color:var(--mut);margin-top:2px}
 .coin-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--txt);padding:8px 2px;cursor:pointer;font-size:12px}
 .coin-row .sym{font-weight:800;font-size:13px;min-width:52px}
 .coin-row .px{margin-left:auto;font-variant-numeric:tabular-nums}
@@ -355,7 +348,7 @@ body{font-size:13px;line-height:1.42}
 /* 防点击放大固定（2026-12-23） */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 button,a,input,select,textarea,label{touch-action:manipulation}
-.poolbar,.leadbar,.tf-strip,.ivbar,.tabs{touch-action:pan-x pan-y}
+.poolbar,.tf-strip,.ivbar,.tabs{touch-action:pan-x pan-y}
 input,select,textarea{font-size:16px !important}
 .pool-search input{font-size:16px !important}
 
@@ -479,32 +472,31 @@ button.stat-card{cursor:pointer;width:100%}
 .stat-total .sv{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
 .stat-total .su{color:var(--mut);font-size:10px;font-weight:400;margin-left:5px}
 .up{color:var(--gn)}.down{color:var(--rd)}
-.majors-sec{padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.majors-sec{padding:8px 0 6px;border-bottom:1px solid var(--line)}
 .majors-head{display:flex;align-items:baseline;gap:8px}
-.majors-head h2{font-size:15px;margin:0}
+.majors-head h2{font-size:13px;margin:0}
 .majors-head .hint{margin-left:auto;color:var(--mut);font-size:10px;white-space:nowrap}
-.majors-note{color:var(--mut);font-size:10px;margin:3px 0 8px;line-height:1.45}
-.majors-bar{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:0 -12px;padding:0 12px 2px;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y}
+.majors-bar{display:flex;gap:6px;margin-top:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:0 -12px;padding:0 12px 2px;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y}
 .majors-bar::-webkit-scrollbar{display:none}
-.major-card{flex:0 0 84%;max-width:340px;scroll-snap-align:start;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gn);border-radius:12px;color:var(--txt);padding:10px 12px;cursor:pointer;min-width:0}
+.major-card{flex:0 0 72%;max-width:280px;scroll-snap-align:start;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gn);border-radius:10px;color:var(--txt);padding:7px 9px;cursor:pointer;min-width:0}
 .major-card.sell{border-left-color:var(--rd)}
 .major-card.nodata{border-left-color:var(--am)}
-.major-top{display:flex;align-items:center;gap:7px}
-.major-top .sym{font-size:15px;font-weight:900}
-.major-top .pair{color:var(--mut);font-size:11px;font-weight:400}
-.major-badge{margin-left:auto;flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;color:#04120b;background:var(--gn);white-space:nowrap}
+.major-top{display:flex;align-items:center;gap:5px}
+.major-card .coin-ico{width:20px;height:20px;font-size:8px}
+.major-top .sym{font-size:13px;font-weight:900}
+.major-top .pair{color:var(--mut);font-size:10px;font-weight:400}
+.major-badge{margin-left:auto;flex:none;font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;color:#04120b;background:var(--gn);white-space:nowrap}
 .major-badge.sell{background:var(--rd);color:#1a0505}
 .major-badge.nodata{background:rgba(251,191,36,.18);color:var(--am)}
-.major-px{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-variant-numeric:tabular-nums}
-.major-px .v{font-size:22px;font-weight:900}
-.major-px .c{font-size:13px;font-weight:800}
-.major-line{color:var(--mut);font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.major-net{font-size:12px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
-.major-bar{height:3px;border-radius:2px;background:rgba(139,155,180,.25);margin:8px 0 7px;overflow:hidden}
+.major-px{display:flex;align-items:baseline;gap:6px;margin-top:3px;font-variant-numeric:tabular-nums}
+.major-px .v{font-size:17px;font-weight:900}
+.major-px .c{font-size:11px;font-weight:800}
+.major-line{color:var(--mut);font-size:10px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.major-net{font-size:11px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.major-bar{height:3px;border-radius:2px;background:rgba(139,155,180,.25);margin:5px 0 1px;overflow:hidden}
 .major-bar i{display:block;height:100%;background:var(--gn);border-radius:2px}
 .major-card.sell .major-bar i{background:var(--rd)}
-.major-notes{color:var(--mut);font-size:11px;line-height:1.55}
-@media(max-width:480px){.stat-card{padding:9px 10px}.stat-card .sv{font-size:17px}.major-card{flex-basis:84%}.major-px .v{font-size:20px}}
+@media(max-width:480px){.stat-card{padding:9px 10px}.stat-card .sv{font-size:17px}.major-card{flex-basis:72%}.major-px .v{font-size:16px}}
 
 /* 侧屏K线+指标截图排版（2026-12-23：不动指标只动布局） */
 .drawer-body .pchart{margin-bottom:12px}
@@ -3011,19 +3003,8 @@ var AlphaApp = (function () {
   }
 
 
-  /* ===== 顶部领涨+底部四栏（2026-12-23老板定结构）真实数据派生，不改四组15条件 ===== */
+  /* ===== 底部导航真实数据派生，不改四组15条件 ===== */
   var WATCH_KEY = "alpha-watch-v1";
-  function tickerList() {
-    var m = state.tickers && state.tickers.value;
-    if (!m) return [];
-    return Object.keys(m).map(function (k) { return m[k]; }).filter(function (t) {
-      return /^[A-Z0-9]+USDT$/.test(t.symbol) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol) &&
-        t.price != null && t.chg24 != null && t.quoteVol > 1e7;
-    });
-  }
-  function topGainers(list, n) {
-    return (list || []).slice().sort(function (a, b) { return b.chg24 - a.chg24; }).slice(0, n || 8);
-  }
 
   /* ===== 顶部统计+主流币独立监控（2026-12-23截图版式，真实币安永续全市场）=====
    * 统计口径：U本位USDT永续（剔杠杆代币），涨跌为近24h；榜首取成交额>1000万中涨幅最高，防小币刷榜。
@@ -3082,21 +3063,6 @@ var AlphaApp = (function () {
       score: spotBuy == null ? null
         : Math.max(50, Math.min(100, Math.round(50 + Math.abs(spotBuy - 50) * 2))),
       side: spotBuy == null ? null : (spotBuy >= 50 ? "buy" : "sell") };
-  }
-  function majorNotes(m) {
-    if (!m || (m.chg1h == null && m.chg15m == null))
-      return ["数据不够 · 不算（K线接口未返回）", "等下一次刷新再看"];
-    var n1 = m.chg1h == null ? "1小时数据不够 · 不算"
-      : "1小时累计" + (m.chg1h >= 0 ? "上涨 " : "下跌 ") + Math.abs(m.chg1h).toFixed(2) + "%" +
-        (m.volMult == null ? "，量能数据不够" :
-          m.volMult >= 1.2 ? "，量能放大至 " + m.volMult.toFixed(2) + "x" :
-          m.volMult <= 0.8 ? "，量能缩至 " + m.volMult.toFixed(2) + "x" :
-          "，量能约 " + m.volMult.toFixed(2) + "x 正常");
-    var n2 = m.chg15m == null ? "15分钟数据不够 · 不算"
-      : m.chg15m > 0.05 ? "15分钟持续上行 " + m.chg15m.toFixed(2) + "%，升势延续"
-      : m.chg15m < -0.05 ? "15分钟持续下行 " + Math.abs(m.chg15m).toFixed(2) + "%，跌势延续"
-      : "15分钟横盘 " + fmtPct(m.chg15m) + "，方向未明";
-    return [n1, n2];
   }
   var majorsFetch = null, majorsInflight = null;
   function loadMajors() {
@@ -3166,7 +3132,6 @@ var AlphaApp = (function () {
         ? '<span class="major-badge nodata">数据不够 · 不算</span>'
         : '<span class="major-badge' + (m.side === "sell" ? " sell" : "") + '">主力' +
           (m.side === "sell" ? "卖出" : "买进") + " · " + m.score + "</span>";
-      var notes = majorNotes(m).map(function (n) { return "· " + esc(n); }).join("<br>");
       return '<button class="major-card' + (!m || m.score == null ? " nodata" : m.side === "sell" ? " sell" : "") +
         '" data-sym="' + sym + '">' +
         '<div class="major-top">' + coinIcon(base) + '<span class="sym">' + base +
@@ -3181,11 +3146,10 @@ var AlphaApp = (function () {
           ? (m.net15Usd >= 0 ? "+" : "-") + fmtCompactVol(Math.abs(m.net15Usd)) + " USDT"
           : "— · 不算") + "</div>" +
         '<div class="major-bar"><i style="width:' + (m && m.score != null ? m.score : 0) + '%"></i></div>' +
-        '<div class="major-notes">' + notes + "</div></button>";
+        '</button>';
     }).join("");
     return '<section class="majors-sec"><div class="majors-head"><h2>主流币独立监控</h2>' +
       '<span class="hint">BTC · ETH · SOL</span></div>' +
-      '<div class="majors-note">看懂这几张卡片：评分由现货近1h主动买占比换算，15m净流入为现货主动净买代理；点卡片进侧屏详情。</div>' +
       '<div class="majors-bar">' + cards + "</div></section>";
   }
   function stageOf(p) { return state.stages[p.symbol] || classifyStage({ chg24: p.chg24 }); }
@@ -3290,12 +3254,6 @@ var AlphaApp = (function () {
       '<span class="th-px">最新价</span></div>' +
       (rowsHtml || '<div class="empty">' + emptyText + '</div>') + '</div>';
   }
-  function renderLead() {
-    var gainers = topGainers(tickerList(), 8);
-    var rows = gainers.map(function (t) { return coinRow(t); }).join("");
-    return '<section class="lead-sec"><div class="sec-head"><h2>今日领涨</h2></div>' +
-      coinTable(rows, '暂没数据（接口异常）') + '</section>';
-  }
   function renderMovers() {
     var rows = moverList().map(function (p) { return coinRow(p); }).join("");
     return renderFirstSignals() + '<section class="list-sec"><div class="sec-head"><h2>异动</h2></div>' +
@@ -3354,7 +3312,7 @@ var AlphaApp = (function () {
     if (state.view === "surge") return renderSurge();
     if (state.view === "positions") return renderPositions();
     if (state.view === "mine") return renderMine();
-    return renderMarketStats() + renderMajors() + renderFirstSignals() + renderLead() + renderPool();
+    return renderMarketStats() + renderMajors() + renderFirstSignals() + renderPool();
   }
 
   function renderPool() {
@@ -4066,11 +4024,11 @@ var AlphaApp = (function () {
     MERGE_WINDOW_MS: MERGE_WINDOW_MS, STATE_WINDOW_MS: STATE_WINDOW_MS,
     firstSignals: firstSignals, renderFirstSignals: renderFirstSignals, soundToggle: soundToggle, soundLoad: soundLoad,
     withDataTime: withDataTime, mcapNote: mcapNote, renderDetailHead: renderDetailHead,
-    renderTop: renderTop, renderLead: renderLead, marketStats: marketStats, majorStats: majorStats,
-    majorNotes: majorNotes, renderMarketStats: renderMarketStats, renderMajors: renderMajors,
+    renderTop: renderTop, marketStats: marketStats, majorStats: majorStats,
+    renderMarketStats: renderMarketStats, renderMajors: renderMajors,
     loadMajors: loadMajors, MAJORS: MAJORS,
     renderMovers: renderMovers, renderSurge: renderSurge, renderPositions: renderPositions, renderMine: renderMine, clearAlertLock: clearAlertLock,
-    renderBottomNav: renderBottomNav, renderView: renderView, topGainers: topGainers,
+    renderBottomNav: renderBottomNav, renderView: renderView,
     paramsLoad: paramsLoad, paramsSave: paramsSave, paramsReset: paramsReset,
     validateParams: validateParams, currentParams: currentParams, DEFAULT_THRESHOLDS: DEFAULT_THRESHOLDS,
     PARAMS_KEY: PARAMS_KEY, reevaluateCurrent: reevaluateCurrent, finalizeRules: finalizeRules,
