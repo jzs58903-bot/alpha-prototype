@@ -2,7 +2,5 @@
 
 Alpha 原型网页。
 
-- 当前为静态演示数据
-- 后续开发接真实行情 API
+- 已接币安公开真实行情，链上指标无数据源降级标注
 - 部署方式：GitHub Pages（main 分支 / root，入口 index.html）
-
