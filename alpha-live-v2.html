@@ -1090,6 +1090,20 @@ button.stat-card{cursor:pointer;width:100%}
  .sim-list-head{margin-top:16px}
 }
 
+
+/* 规整统一层 bak84：间距/对齐/字号/圆角/颜色 */
+:root{--r-s:8px;--r-m:12px;--r-l:14px;--gap:12px;--pad:14px}
+*{box-sizing:border-box}
+body{font-size:13px;line-height:1.45}
+section,.panel,.card,.stat-card,.main-card,.sim-card,.amb-card{border-radius:var(--r-l)!important}
+button,.chip,.pill,.tag,input,select{border-radius:var(--r-s)!important}
+.badge,.nav-badge{border-radius:999px!important}
+h1{font-size:20px}h2,.sec-title{font-size:15px}h3{font-size:14px}
+table{border-collapse:collapse}th,td{padding:8px 10px;vertical-align:middle}
+.num,.price,.pnl{font-variant-numeric:tabular-nums;text-align:right}
+.grid,.cards{display:grid;gap:var(--gap)}
+img.coin-icon{border-radius:50%}
+@media(max-width:640px){body{font-size:13px}th,td{padding:7px 8px}}
 </style>
 </head>
 <body>
