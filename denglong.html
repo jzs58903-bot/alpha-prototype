@@ -373,7 +373,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v3.2"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.3"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -2581,10 +2581,6 @@ var DenglongTerminal = (function () {
         (state.homeSort===t[0]?"on":"")+'">'+t[1]+'</button>'; }).join("");
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
     return '<section class="card hero" data-home="core-market">'+
-      '<div class="sec-head"><h2>行情扫描 <span class="tag watch">'+
-      STRATEGY_CONFIG.pool.size+' 币池</span></h2>'+
-      '<span class="mut" style="font-size:11px">全量 '+list.length+' / '+state.pool.length+' 个</span></div>'+
-      marketStateBarHtml()+
       '<div class="scantabs">'+scanTabs+'</div>'+
       '<div class="toolbar"><input id="home-search" placeholder="搜索币种…" value="'+
       esc(state.homeSearch)+'"></div>'+
