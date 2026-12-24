@@ -595,6 +595,63 @@ button:active{transform:none!important}
 .anomtoast-close{width:28px;height:28px;border-radius:50%;border:0;background:none;
  color:var(--mut);font-size:16px;line-height:1;cursor:pointer;padding:0;
  touch-action:manipulation}
+
+/* V5.3 首页照参考图：顶栏+AUTO+状态行紧跟四方块，KPI/主流币移出首页 */
+.top{padding:8px 0 8px;background:rgba(10,13,18,.97);backdrop-filter:blur(8px)}
+.toprow{align-items:flex-start}
+.brand{gap:10px;align-items:center}
+.dragon{flex:0 0 46px;width:46px;height:46px;border-radius:14px;font-size:22px;
+ background:rgba(201,164,92,.10);border:1px solid rgba(201,164,92,.45);color:var(--gold);
+ box-shadow:0 0 14px rgba(201,164,92,.16)}
+.brand-text{min-width:0}
+.brand-title{display:flex;align-items:center;gap:7px;min-width:0}
+.brand h1{font-size:24px;line-height:1.15;color:var(--txt);white-space:nowrap}
+.autopill{display:inline-block;padding:1px 8px;border-radius:7px;border:1px solid var(--gold);
+ color:var(--gold);background:rgba(201,164,92,.08);font-size:11px;font-weight:900;
+ letter-spacing:.06em;line-height:1.45;white-space:nowrap}
+.brand .slogan{display:block;color:var(--mut);font-size:10.5px;font-weight:600;
+ letter-spacing:.08em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:8px;flex:none}
+.top-iconbtn{width:42px;height:42px;min-height:42px;padding:0;border-radius:12px;
+ display:flex;align-items:center;justify-content:center;color:var(--mut);
+ border:1px solid var(--line);background:rgba(17,22,30,.92);cursor:pointer;position:relative}
+.top-iconbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;
+ stroke-linecap:round;stroke-linejoin:round}
+.top-iconbtn .export-dot{position:absolute;top:6px;right:7px;width:7px;height:7px;
+ border-radius:50%;background:#ff4d8d}
+.statusline{display:flex;align-items:center;gap:7px;margin-top:7px;color:var(--mut);
+ font-size:12px;white-space:nowrap;min-width:0}
+.statusline .dot{flex:none;margin:0}
+.statusline .conn-label{color:var(--txt);font-weight:600}
+.statusline .sep{opacity:.55}
+.statusline .updated,.statusline .next{font-variant-numeric:tabular-nums}
+.return-market{margin-left:auto;display:inline-flex;align-items:center;gap:4px;
+ border:0;background:none;color:var(--gold);font:inherit;font-size:13px;font-weight:800;
+ padding:2px 0;cursor:pointer;white-space:nowrap;min-height:24px}
+.return-market .bolt{font-size:14px}
+.homeblocks{top:88px;margin:10px 0 8px;padding:0;background:transparent;backdrop-filter:none}
+.market-toolbar{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.market-toolbar input{flex:1;min-width:0;border-radius:12px;min-height:44px;
+ padding:9px 12px;font-size:16px}
+.market-scope{flex:none;display:inline-flex;align-items:center;min-height:44px;
+ padding:8px 12px;border-radius:12px;border:1px solid var(--line);
+ background:rgba(17,22,30,.92);color:var(--mut);font-size:13px;white-space:nowrap}
+.market-scope b{color:var(--gold);border:1px solid var(--gold);border-radius:8px;
+ padding:2px 8px;margin-right:6px;background:rgba(201,164,92,.08)}
+.mhead-row,.mrow{grid-template-columns:30px minmax(76px,1.25fr) minmax(62px,.9fr) minmax(62px,.82fr) minmax(62px,.9fr)}
+.mtable .mrow{min-height:64px;padding:9px 8px}
+.mrow .msym .sym{font-size:15px}
+.mrow .msub{font-size:11px}
+.mrow .mpx,.mrow .mchg,.mrow .mflow{font-size:14px}
+@media(max-width:560px){
+ .brand h1{font-size:22px}.dragon{flex-basis:44px;width:44px;height:44px}
+ .top-iconbtn{width:40px;height:40px;min-height:40px}
+ .statusline{font-size:11.5px;gap:5px}
+ .market-scope{padding:8px 9px}.market-scope b{padding:2px 6px;margin-right:4px}
+ .mhead-row,.mrow{grid-template-columns:28px minmax(66px,1.2fr) minmax(56px,.9fr) minmax(58px,.82fr) minmax(56px,.9fr);gap:3px 4px}
+ .mtable .mrow{min-height:60px;padding:8px 6px}
+ .mrow .mpx,.mrow .mchg,.mrow .mflow{font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -609,7 +666,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v5.2"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v5.3"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -2804,8 +2861,7 @@ var DenglongTerminal = (function () {
       '</span></span>'+
       '<span class="mpx" data-px="'+esc(t.symbol)+'">'+fmtPx(price)+'</span>'+
       '<span class="mchg '+cls(liveChg24(t))+'" data-chg="'+esc(t.symbol)+'">'+fmtPct(liveChg24(t))+'</span>'+
-      '<span class="mflow '+(flow==null?"none":cls(flow))+'">'+fmtFlow(flow)+'</span>'+
-      '<button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button></div>';
+      '<span class="mflow '+(flow==null?"none":cls(flow))+'">'+fmtFlow(flow)+'</span></div>';
   }
   function marketHeadHtml(){
     var byChg=state.sortKey!=="px";
@@ -2813,7 +2869,7 @@ var DenglongTerminal = (function () {
     return '<div class="mhead-row"><span></span><span>币种</span>'+
       '<button class="mh-r mh-sort'+(byChg?"":" on")+'" data-px-sort aria-label="最新价排序切换">最新价 '+(byChg?"⇅":(pxDesc?"▼":"▲"))+'</button>'+
       '<button class="mh-r mh-sort'+(byChg?" on":"")+'" data-chg-sort aria-label="今日涨跌排序切换">今日涨跌 '+(byChg?(desc?"▼":"▲"):"⇅")+'</button>'+
-      '<span class="mh-flow">净流入<small>15分钟</small></span><span></span></div>';
+      '<span class="mh-flow">净流入<small>15分钟</small></span></div>';
   }
   function netFlowCoverage(pool){
     pool=pool||state.pool;
@@ -3372,9 +3428,9 @@ var DenglongTerminal = (function () {
       posAccountHtml()+autoSimBarHtml()+tradeParamsHtml();
     var nav=subNavHtml("pos",[["open","当前持仓"],["closed","已平仓"],
         ["stats","账本统计"]],state.posTab);
-    if(state.posTab==="closed")return head+nav+closedHtml();
-    if(state.posTab==="stats")return head+nav+ledgerStatsHtml();
-    return head+openPositionsHtml()+entriesHtml()+nav;
+    if(state.posTab==="closed")return head+nav+closedHtml()+strategyStatusHtml();
+    if(state.posTab==="stats")return head+nav+ledgerStatsHtml()+strategyStatusHtml();
+    return head+openPositionsHtml()+entriesHtml()+nav+strategyStatusHtml();
   }
   function closedHtml(){
     var closed=ledgerLoad().positions.filter(function(p){return p.status==="closed";})
@@ -4238,8 +4294,9 @@ var DenglongTerminal = (function () {
     var list=homeMarketList(state.pool,state.rows,state.chgDir,state.homeSearch);
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
     return '<section class="card hero" data-home="core-market">'+
-      '<div class="toolbar"><input id="home-search" placeholder="搜索币种，如 ETH / SOL" value="'+
-      esc(state.homeSearch)+'"></div>'+
+      '<div class="market-toolbar"><input id="home-search" placeholder="搜索币种，如 ETH / SOL" value="'+
+      esc(state.homeSearch)+'"><span class="market-scope" aria-label="只看合约149币池">'+
+      '<b>合约</b>149池</span></div>'+
       (state.pool.length?(rows?'<div class="mtable">'+marketHeadHtml()+'<div class="mlist">'+rows+'</div></div>':
         '<div class="empty">没有符合搜索的币</div>'):
         '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
@@ -4248,45 +4305,71 @@ var DenglongTerminal = (function () {
       netFlowCoverage().covered+' / '+state.pool.length+
       '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
   }
+  /* V5.3 首页照图：观势六感知摘要移入精选底部，策略状态条移入持仓页 */
+  function guanshiSummaryHtml(){
+    var gs=guanShiSummary(state.pool,state.rows);
+    var radar=radarSummary(state.pool,state.rows);
+    var radarHtml;
+    if(!radar.total){
+      radarHtml='<div class="empty">暂无感知数据，等第一轮扫描完成</div>';
+    }else{
+      var cx=66,cy=66,R=48,pts=[],gridPts=[];
+      radar.items.forEach(function(it,i){
+        var ang=-Math.PI/2+i*Math.PI/3;
+        var rr=R*(it.pct||0)/100;
+        pts.push((cx+rr*Math.cos(ang)).toFixed(1)+","+(cy+rr*Math.sin(ang)).toFixed(1));
+        gridPts.push((cx+R*Math.cos(ang)).toFixed(1)+","+(cy+R*Math.sin(ang)).toFixed(1));
+      });
+      var bars=radar.items.map(function(it){
+        return '<div class="rbar"><span>'+esc(it.label)+'</span>'+
+          '<span class="track"><span class="fill" style="display:block;width:'+
+          (it.pct||0)+'%"></span></span><span class="pct">'+
+          (it.pct==null?"—":it.pct+"%")+'</span></div>';
+      }).join("");
+      radarHtml='<div class="radarwrap"><svg viewBox="0 0 132 132" role="img" aria-label="观势台六项感知雷达">'+
+        '<polygon points="'+gridPts.join(" ")+'" fill="none" stroke="rgba(201,164,92,.3)"/>'+
+        '<polygon points="'+pts.join(" ")+'" fill="rgba(201,164,92,.22)" stroke="#c9a45c"/>'+
+        '</svg><div>'+bars+'</div></div>'+
+        '<div class="note">占比 = '+radar.total+' 个有感知数据的币里该项成立的比例，真实聚合，不编数。</div>';
+    }
+    return '<section class="card" data-home="guanshi"><div class="sec-head">'+
+      '<h2>观势台 · 六项感知</h2><span class="tag watch">强共振 '+gs.strong+' 个</span></div>'+
+      radarHtml+
+      '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
+        return n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0);
+      }).join(" · ")+'（个）· 综合星=时机+合拍，样本验证中，不代表胜率、不影响入场</div>'+
+      '<button class="more" data-goto="guanshi" style="padding:6px 0 0">观势详情 ›</button></section>';
+  }
+  function strategyStatusHtml(now){
+    now=typeof now==="number"?now:Date.now();
+    var led=ledgerLoad();
+    var ms=marketState(state.pool,state.rows);
+    var rl=riskLevel(led.positions,state.prices,led,now);
+    var rk=rl.risk,mode=strategyMode({now:now});
+    var nextScan=state.scanAt?state.scanAt+30000:null;
+    return '<section class="card" data-home="strategy"><div class="sec-head">'+
+      '<h2>策略运行状态</h2><span class="tag '+(mode==="运行中"?"enter":"watch")+'">'+
+      esc(mode)+'</span></div><div class="mini4">'+
+      '<span class="cell"><span class="k">登龙三阶</span><span class="v">'+
+      esc(STRATEGY_CONFIG.version)+'</span></span>'+
+      '<span class="cell"><span class="k">扫描频率</span><span class="v">30秒</span></span>'+
+      '<span class="cell"><span class="k">下次扫描</span><span class="v">'+
+      (nextScan?(nextScan>now?fmtTime(nextScan).slice(11):"即将扫描"):"—")+'</span></span>'+
+      '<span class="cell"><span class="k">信号数</span><span class="v">'+
+      (ms.enter_count+ms.watch_count)+' 个</span></span></div>'+
+      '<div class="note">风险状态 '+esc(rl.label)+' · '+esc(rl.basis)+
+      ' · 实盘未开启，先Paper/回测验证，目前不接入 · 样本 '+rk.closed+
+      ' / '+rk.sample_observe+' 观察 · / '+rk.sample_judge+' 判定</div></section>';
+  }
   function homeHtml(){
     var now=Date.now(),led=ledgerLoad();
-    var ms=marketState(state.pool,state.rows);
-    var gs=guanShiSummary(state.pool,state.rows);
-    var ak=accountKpi(led.positions,state.prices,now);
-    var rl=riskLevel(led.positions,state.prices,led,now);
-    var rk=rl.risk;
-    var hb=heartbeatStatus({now:now});
-    var mode=strategyMode({now:now});
-    var backoffSec=Math.max(0,Math.ceil((state.backoffUntil-now)/1000));
-    var stale=state.pricesAt&&now-state.pricesAt>60000;
-    var occupied=ak.occupied_margin_usdt;
     var html="";
-    /* 连接状态细条（不抢核心区空间） */
-    html+='<div class="connline" data-home="connection"><span>连接 <b>'+
-      esc(backoffSec>0?"限流冷却 "+backoffSec+"秒":state.conn)+'</b></span>'+
-      '<span>币池 <b>'+state.pool.length+" / "+STRATEGY_CONFIG.pool.size+'</b></span>'+
-      '<span>扫描 <b>'+esc(state.scanStatus)+'</b></span>'+
-      '<span>最近扫描 <b>'+(state.scanAt?fmtTime(state.scanAt).slice(11):"—")+'</b></span>'+
-      '<span>行情 <b>'+ageText(state.pricesAt)+(stale?"（已过期）":"")+'</b></span>'+
-      '<span>心跳 <b>'+esc(hb.label)+'</b></span></div>'+
-      (state.err?'<div class="banner red">扫描错误：'+esc(state.err)+'</div>':"");
-    /* KPI四卡：真实口径，无假权益 */
-    html+='<section class="kpi4" data-home="kpi">'+
-      kpi("总盈亏（全部已平+浮动）",fmtU(ak.total_pnl_usdt),
-        "已平 "+ak.closed+" 笔"+(ak.has_float?"":" · 浮动等行情"),cls(ak.total_pnl_usdt))+
-      kpi("浮动盈亏",ak.float_usdt!=null?fmtU(ak.float_usdt):"—",
-        "今日已平实现+浮动 "+fmtU(ak.today_pnl_usdt),cls(ak.float_usdt))+
-      kpi("当前持仓",ak.open+" 个","占用保证金 "+occupied.toFixed(1)+"U · 点看持仓 ›",null,"home:positions")+
-      kpi("风险状态",rl.label,rl.basis,rl.cls)+
-      '</section>';
-    /* 主流币独立监控（横栏标签上方，老大下令） */
-    html+=majorsHtml();
+    /* V5.3 首页照图：顶栏后紧跟四方块；KPI在持仓账户卡，连接状态在顶栏状态行 */
     /* 四方块标签：行情 / 精选 / 暴涨 / 持仓（老大下令照参考图，依次） */
     var surgeList=homeSurgeList(state.pool);
     var heldHome=heldMap();
     var openPos=led.positions.filter(function(p){return p.status==="open";})
       .sort(function(a,b){return b.opened_at-a.opened_at;});
-    var psHome=positionSummary(led.positions,state.prices);
     /* 精选角标口径：拉升异动 + 出货风险 + 其他真实风险总数 */
     var riskList=featuredRiskAlerts({positions:led.positions,now:now});
     var pumpList=riskList.filter(function(a){return a.kind==="pump";});
@@ -4309,6 +4392,7 @@ var DenglongTerminal = (function () {
           '<span class="tabicon">'+tabIcons[t[0]]+'</span>'+
           '<span class="tablabel">'+t[1]+'</span></button>';
       }).join("")+'</div>';
+    if(state.err)html+='<div class="banner red">扫描错误：'+esc(state.err)+'</div>';
     if(state.homeTab==="market"){
       html+='<div class="hometab-body">'+homeMarketHtml()+'</div>';
     }else if(state.homeTab==="signals"){
@@ -4346,7 +4430,7 @@ var DenglongTerminal = (function () {
           '短周期提醒，不能当建仓/平仓依据。其他只报真实风险：持仓距保护≤0.5R、浮亏≤-0.7R、'+
           '结构失效临近、总剩余风险、中断补判、数据限流/陈旧/心跳异常、主流币评分≤40、暴涨榜24h≥15%。'+
           '精选角标=拉升异动+出货风险+其他风险总数。只提示，不自动平仓、不改策略；点条目看详情。</div>'+
-          '</section></div>';
+          '</section>'+guanshiSummaryHtml()+'</div>';
       }else{
         var pumpShown=pumpDisplayList(pumpList);
         var pumpRows=pumpShown.map(function(a){return anomalyCardHtml(a,now);}).join("");
@@ -4361,7 +4445,7 @@ var DenglongTerminal = (function () {
           '<div class="note">拉升只盯持仓币（1h涨≥3%/量比≥2/主动买≥55%/净流入&gt;0，4中3触发，4全中=强拉升）；'+
           '短周期提醒，不能当建仓/平仓依据。精选角标=拉升异动+出货风险+其他风险总数。'+
           '只提示，不自动平仓、不改策略；点条目看详情。</div>'+
-          '</section></div>';
+          '</section>'+guanshiSummaryHtml()+'</div>';
       }
     }else if(state.homeTab==="surge"){
       var surgeRows=surgeList.map(function(t,i){
@@ -4382,7 +4466,8 @@ var DenglongTerminal = (function () {
           '<button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button>'+
           '<span class="surge-sub">'+esc(sub)+'</span></div>';
       }).join("");
-      html+='<div class="hometab-body"><section class="card hero" data-home="surge">'+
+      html+='<div class="hometab-body">'+majorsHtml()+
+        '<section class="card hero" data-home="surge">'+
         '<div class="sec-head"><h2>暴涨榜 <span class="tag watch">24h涨幅口径</span></h2></div>'+
         (surgeRows||'<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
         '<div class="note">149币池内24h涨幅最高前10，只观察，不进场；'+
@@ -4390,56 +4475,6 @@ var DenglongTerminal = (function () {
     }else{
       html+='<div class="hometab-body" data-home="positions-full">'+positionsHtml()+'</div>';
     }
-    /* 标签区下方：观势台六项感知（不重复） */
-    var radar=radarSummary(state.pool,state.rows);
-    var radarHtml;
-    if(!radar.total){
-      radarHtml='<div class="empty">暂无感知数据，等第一轮扫描完成</div>';
-    }else{
-      var cx=66,cy=66,R=48,pts=[],gridPts=[];
-      radar.items.forEach(function(it,i){
-        var ang=-Math.PI/2+i*Math.PI/3;
-        var rr=R*(it.pct||0)/100;
-        pts.push((cx+rr*Math.cos(ang)).toFixed(1)+","+(cy+rr*Math.sin(ang)).toFixed(1));
-        gridPts.push((cx+R*Math.cos(ang)).toFixed(1)+","+(cy+R*Math.sin(ang)).toFixed(1));
-      });
-      var bars=radar.items.map(function(it){
-        return '<div class="rbar"><span>'+esc(it.label)+'</span>'+
-          '<span class="track"><span class="fill" style="display:block;width:'+
-          (it.pct||0)+'%"></span></span><span class="pct">'+
-          (it.pct==null?"—":it.pct+"%")+'</span></div>';
-      }).join("");
-      radarHtml='<div class="radarwrap"><svg viewBox="0 0 132 132" role="img" aria-label="观势台六项感知雷达">'+
-        '<polygon points="'+gridPts.join(" ")+'" fill="none" stroke="rgba(201,164,92,.3)"/>'+
-        '<polygon points="'+pts.join(" ")+'" fill="rgba(201,164,92,.22)" stroke="#c9a45c"/>'+
-        '</svg><div>'+bars+'</div></div>'+
-        '<div class="note">占比 = '+radar.total+' 个有感知数据的币里该项成立的比例，真实聚合，不编数。</div>';
-    }
-    html+='<div class="aftertabs">'+
-      '<section class="card" data-home="guanshi"><div class="sec-head">'+
-      '<h2>观势台 · 六项感知</h2><span class="tag watch">强共振 '+gs.strong+' 个</span></div>'+
-      radarHtml+
-      '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
-        return n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0);
-      }).join(" · ")+'（个）· 综合星=时机+合拍，样本验证中，不代表胜率、不影响入场</div>'+
-      '<button class="more" data-goto="guanshi" style="padding:6px 0 0">观势详情 ›</button></section>'+
-      '<div class="stack">';
-    /* 底部小条：只留策略运行状态；风险已移入精选「出货风险」子标签其他风险区 */
-    var nextScan=state.scanAt?state.scanAt+30000:null;
-    html+=''+
-      '<section class="card" data-home="strategy"><div class="sec-head">'+
-      '<h2>策略运行状态</h2><span class="tag '+(mode==="运行中"?"enter":"watch")+'">'+
-      esc(mode)+'</span></div><div class="mini4">'+
-      '<span class="cell"><span class="k">登龙三阶</span><span class="v">'+
-      esc(STRATEGY_CONFIG.version)+'</span></span>'+
-      '<span class="cell"><span class="k">扫描频率</span><span class="v">30秒</span></span>'+
-      '<span class="cell"><span class="k">下次扫描</span><span class="v">'+
-      (nextScan?(nextScan>now?fmtTime(nextScan).slice(11):"即将扫描"):"—")+'</span></span>'+
-      '<span class="cell"><span class="k">信号数</span><span class="v">'+
-      (ms.enter_count+ms.watch_count)+' 个</span></span></div>'+
-      '<div class="note">实盘未开启，先Paper/回测验证，目前不接入 · 样本 '+rk.closed+
-      ' / '+rk.sample_observe+' 观察 · / '+rk.sample_judge+' 判定</div></section>'+
-      '</div></div>';
     return html;
   }
   function strategySummaryHtml(){
@@ -4650,6 +4685,48 @@ var DenglongTerminal = (function () {
         '<h2 style="margin-top:12px">买入8条逐项</h2><ul class="conds">'+conds+'</ul>')+
       perceptionHtml(sym)+(pos?posCard(pos):"")+'</section>';
   }
+  /* V5.3 顶栏照参考图：龙标+登龙三阶+AUTO+副标，右侧刷新/账本导出，
+   * 状态行已连接/更新于/下次5s，非行情页右侧返回行情 */
+  function topHeaderHtml(now){
+    now=typeof now==="number"?now:Date.now();
+    var backoffSec=Math.max(0,Math.ceil((state.backoffUntil-now)/1000));
+    var stale=state.pricesAt&&now-state.pricesAt>60000;
+    var connected=state.isOwner&&state.conn==="已连接"&&backoffSec<=0&&!stale;
+    var dotCls=backoffSec>0?"warn":connected?"ok":
+      state.conn==="未连接"||!state.isOwner?"":"bad";
+    var connLabel=backoffSec>0?"限流冷却 "+backoffSec+"秒":
+      !state.isOwner?"只看账本":connected?"已连接":
+      state.conn==="已连接"?"行情已过期":state.conn;
+    var updatedAt=state.pricesAt||state.scanAt;
+    var nextSec=backoffSec>0?backoffSec:
+      state.pricesAt?Math.max(0,Math.min(5,
+        Math.ceil((state.pricesAt+5000-now)/1000))):5;
+    var onMarket=!state.detail&&state.view==="home"&&state.homeTab==="market";
+    return '<div class="top" data-home="topbar"><div class="toprow">'+
+      '<div class="brand"><span class="dragon">龙</span>'+
+      '<div class="brand-text"><div class="brand-title"><h1>登龙三阶</h1>'+
+      '<span class="autopill">AUTO</span></div>'+
+      '<span class="slogan">DENGLONG · 量化终端 · '+UI_VERSION+' 独立模拟</span>'+
+      '</div></div>'+
+      '<div class="top-actions">'+
+      '<button class="top-iconbtn" data-act="refresh" aria-label="刷新" title="刷新">'+
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/>'+
+      '<path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5'+
+      'c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/></svg></button>'+
+      '<button class="top-iconbtn" data-act="json" aria-label="导出账本" title="导出账本 JSON">'+
+      '<span class="export-dot"></span>'+
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/>'+
+      '<path d="M9 9h6M9 13h6M9 17h4"/></svg></button>'+
+      '</div></div>'+
+      '<div class="statusline" data-home="connection">'+
+      '<span class="dot '+dotCls+'"></span><span class="conn-label">'+esc(connLabel)+'</span>'+
+      '<span class="sep">|</span><span class="updated">更新于 '+
+      (updatedAt?fmtTime(updatedAt).slice(11):"—")+'</span>'+
+      '<span class="sep">|</span><span class="next">下次 '+nextSec+'s</span>'+
+      (onMarket?"":'<button class="return-market" data-goto="home:market">'+
+        '<span class="bolt">⚡</span>← 返回行情</button>')+
+      '</div></div>';
+  }
   function render(){
     if(typeof document==="undefined")return;
     var app=document.getElementById("app"); if(!app)return;
@@ -4657,24 +4734,7 @@ var DenglongTerminal = (function () {
     var focusId=active&&(active.id==="search"||active.id==="home-search")?active.id:null;
     var sel=focusId?active.selectionStart:null;
     var now=Date.now(),backoffSec=Math.max(0,Math.ceil((state.backoffUntil-now)/1000));
-    var stale=state.pricesAt&&now-state.pricesAt>60000;
-    var dotCls=backoffSec>0?"warn":state.conn==="已连接"&&!stale?"ok":
-      state.conn==="未连接"?"":"bad";
-    var sysLabel=backoffSec>0?"限流冷却中":!state.isOwner?"只看账本":
-      state.conn==="已连接"?"系统运行中":state.conn;
-    var backBtn=(!state.detail&&state.view!=="home")?
-      '<button class="backbtn" data-goto="home">← 总览</button>':"";
-    var html=anomalyToastHtml(null,now)+'<div class="top"><div class="toprow">'+backBtn+'<div class="brand">'+
-      '<span class="dragon">龙</span><h1>登龙三阶<span class="desk">行情监控台</span>'+
-      '<span class="verpill">'+UI_VERSION+' 独立模拟</span>'+
-      '<span class="slogan">洞察市场 · 把握机会 · 精准交易</span></h1></div>'+
-      '<div class="sysstate"><span><span class="dot '+dotCls+'"></span>'+esc(sysLabel)+'</span>'+
-      '<span class="clock">'+fmtTime(now).slice(11)+'</span>'+
-      '<button class="refreshbtn" data-act="refresh">刷新 ⟳</button></div></div>'+
-      '<div class="status"><span>币池 <b>'+(state.pool.length||"—")+'</b></span>'+
-      '<span>扫描 <b>'+esc(state.scanStatus)+'</b></span>'+
-      '<span>最近扫描 <b>'+(state.scanAt?fmtTime(state.scanAt).slice(11):"—")+'</b></span>'+
-      '<span>行情 <b>'+ageText(state.pricesAt)+(stale?"（已过期）":"")+'</b></span></div></div>';
+    var html=anomalyToastHtml(null,now)+topHeaderHtml(now);
     if(backoffSec>0)html+='<div class="banner red">币安限流了（418/429），冷却还剩 '+
       backoffSec+' 秒，期间不发请求、不开新仓。页面上的价格是冷却前的，已标注新旧，别当实时。</div>';
     if(!state.isOwner)html+='<div class="banner">另一个标签正在跑登龙三阶终端，'+
@@ -5009,7 +5069,8 @@ var DenglongTerminal = (function () {
     homeMarketList:homeMarketList,liveChg24:liveChg24,netFlow15mFromRows:netFlow15mFromRows,netFlowCoverage:netFlowCoverage,marketRowHtml:marketRowHtml,marketHeadHtml:marketHeadHtml,fmtFlow:fmtFlow,homeSignalList:homeSignalList,homeSurgeList:homeSurgeList,refreshNow:refreshNow,
     credentialHtml:credentialHtml,marketTypeHtml:marketTypeHtml,
     marketHtml:marketHtml,homeMarketHtml:homeMarketHtml,analysisHtml:analysisHtml,logicHtml:logicHtml,
-    homeHtml:homeHtml,strategyHtml:strategyHtml,positionsHtml:positionsHtml,
+    homeHtml:homeHtml,topHeaderHtml:topHeaderHtml,guanshiSummaryHtml:guanshiSummaryHtml,
+    strategyStatusHtml:strategyStatusHtml,strategyHtml:strategyHtml,positionsHtml:positionsHtml,
     closedHtml:closedHtml,entriesHtml:entriesHtml,dealRowHtml:dealRowHtml,
     dealLocked:dealLocked,dealReason:dealReason,ledgerStatsHtml:ledgerStatsHtml,
     posCard:posCard,positionDetailMetrics:positionDetailMetrics,fmtQty:fmtQty,accountHtml:accountHtml,equitySeries:equitySeries,
