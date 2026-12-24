@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>登龙三阶 · 行情终端</title>
 <style>
 :root{--bg:#0a0d12;--panel:#12161f;--panel2:#171d29;--line:#242c3d;--txt:#e9edf5;--mut:#8b94a7;--up:#22c07a;--dn:#f6465d;--gold:#e8b64c;--gold-dim:#6b4d12;--blue:#4c9aff;--warn:#ff8a3d;--radius:12px;--gap:8px}
@@ -521,6 +521,80 @@ button.tp-cell{width:100%;color:var(--txt);font:inherit;cursor:pointer;text-alig
 .tp-help-body{padding:2px 0 8px;color:var(--mut);font-size:12px;line-height:1.65}
 .tp-help-body p{margin:6px 0}.tp-help-body b{color:var(--txt)}.tp-help-body h4{margin:12px 0 4px;color:var(--gold);font-size:12.5px}.tp-help-body .tp-help-title{color:var(--txt);font-size:13px;font-weight:700}.tp-help-body .tp-help-cur{color:var(--gold)}
 @media(max-width:560px){.tp-four{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-cell .tp-v{font-size:13px}}
+
+/* V5.0 仓位详情卡照参考图：头/标签/两列字段/止损区，口径全按登龙 */
+.posdetail{padding:12px}
+.pd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0}
+.pd-title{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.pd-title .sym{font-size:17px;font-weight:900;white-space:nowrap}
+.pd-title .pair{color:var(--mut);font-weight:700}
+.tag.perp{color:var(--mut);border-color:var(--line)}
+.pd-pnl{flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.pd-pnl .pd-pnl-u{display:block;font-size:19px;font-weight:900;line-height:1.15;white-space:nowrap}
+.pd-pnl .pd-roe{display:block;margin-top:3px;font-size:12px;font-weight:800;white-space:nowrap}
+.pd-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}
+.tag.pd-long{background:rgba(34,192,122,.16);color:var(--up);border-color:rgba(34,192,122,.45);font-weight:900}
+.tag.pd-lev{color:var(--gold);border-color:var(--gold);background:rgba(201,164,92,.10);font-weight:900}
+.tag.pd-cross{color:var(--txt);border-color:var(--line)}
+.pd-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px;margin-top:14px}
+.pd-field{min-width:0}
+.pd-field .k{display:block;color:var(--mut);font-size:12px;white-space:nowrap}
+.pd-field .v{display:block;margin-top:3px;font-size:16px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pd-field .sub{display:block;margin-top:2px;color:var(--mut);font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
+.pd-stop{margin-top:14px;padding-top:11px;border-top:1px dashed rgba(201,164,92,.28)}
+.pd-stop-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px}
+.pd-stop-row .pd-stop-k{color:var(--mut)}
+.pd-stop-row .pd-stop-v{font-weight:900;font-variant-numeric:tabular-nums}
+.pd-stop-note{margin-top:6px;color:var(--mut);font-size:11.5px;line-height:1.6}
+.pd-caliber{margin-top:8px;color:var(--mut);font-size:10.5px;line-height:1.55}
+.posdetail .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:560px){.pd-fields{gap:11px 14px}.pd-field .v{font-size:14.5px}
+ .pd-pnl .pd-pnl-u{font-size:17px}.posdetail .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V5.0 界面固定：点按不放大（锁缩放/防iOS聚焦放大/防双击缩放/按钮无缩放动画） */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,textarea,a,.slot,.pos,.mrow,.scanrow,.majorcard{touch-action:manipulation}
+input,select,textarea{font-size:16px!important}
+button{transform:none!important}
+button:active{transform:none!important}
+
+/* V5.1 币种图标：币安静态logo盖在字母头像上，失败自动退回字母，尺寸不变不跳版 */
+.avatar{position:relative;overflow:hidden}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#fff}
+.avatar.sm{flex:0 0 20px;width:20px;height:20px;font-size:10px;vertical-align:-5px;margin-right:4px}
+.slot-sym .avatar.sm{margin-right:2px}
+.anomhead .avatar.sm{margin-right:0}
+.deal-sym .avatar.sm{margin-right:3px}
+
+/* V5.2 异动弹窗提醒照参考图：顶部弹出条，点跳精选子页，×关闭，8秒消失，最多叠3条 */
+.anomtoasts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;
+ z-index:60;display:grid;gap:8px;max-width:560px;margin:0 auto;pointer-events:none}
+.anomtoast{pointer-events:auto;display:grid;grid-template-columns:38px minmax(0,1fr) auto 28px;
+ gap:9px;align-items:center;padding:10px 8px 10px 10px;border-radius:14px;cursor:pointer;
+ background:rgba(13,17,24,.97);border:1px solid var(--line);
+ box-shadow:0 10px 28px rgba(0,0,0,.45);touch-action:manipulation;min-width:0}
+.anomtoast.pump{border-color:rgba(201,164,92,.45)}
+.anomtoast.dump{border-color:rgba(255,138,61,.45)}
+.anomtoast-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;
+ justify-content:center;flex:none}
+.anomtoast.pump .anomtoast-icon{background:rgba(201,164,92,.14);
+ border:1px solid rgba(201,164,92,.55);color:var(--gold)}
+.anomtoast.dump .anomtoast-icon{background:rgba(246,70,93,.12);
+ border:1px solid rgba(255,138,61,.55);color:var(--warn)}
+.anomtoast-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;
+ stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.anomtoast-main{min-width:0;display:block}
+.anomtoast-title,.anomtoast-text{display:block}
+.anomtoast-title{font-size:13.5px;color:var(--mut);white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.anomtoast-title b{color:var(--txt);font-size:14.5px;font-weight:900}
+.anomtoast-text{margin-top:2px;font-size:12.5px;color:var(--txt);line-height:1.45;
+ overflow-wrap:anywhere}
+.anomtoast-chg{font-size:14px;font-weight:900;white-space:nowrap;
+ font-variant-numeric:tabular-nums}
+.anomtoast-close{width:28px;height:28px;border-radius:50%;border:0;background:none;
+ color:var(--mut);font-size:16px;line-height:1;cursor:pointer;padding:0;
+ touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -535,7 +609,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v4.9"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v5.2"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -587,13 +661,15 @@ var DenglongTerminal = (function () {
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
     lastScanSuccessAt:null, heartbeatAt:null, lastOpenedCount:0,
     classOk:null,classCheckedAt:null,
-    majors:{},majorsAt:0,majorsErr:null,majorsInflight:null
+    majors:{},majorsAt:0,majorsErr:null,majorsInflight:null,
+    anomalyToasts:[],anomalyToastSeq:0
   };
   var MAJOR_SYMBOLS=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"];
   /* 异动感知二次提醒（V4.0，老大拍板：拉升盯持仓、出货盯全池）：
    * 只提醒不平仓、不改登龙入场/出场；阈值独立于 STRATEGY_CONFIG。 */
   var ANOMALY_CONFIG={
     cooldown_ms:3600000, min_hits:3, pump_display_limit:15,
+    toast_ms:8000, toast_limit:3,
     fresh_ms:15*60000, stale_ms:60*60000, active_gap_ms:15*60000,
     pump:{chg_1h_pct:3, vol_mult_15m:2, active_buy_pct:55},
     dump:{chg_15m_pct:-1, vol_mult_15m:1.5, active_buy_pct:45}
@@ -2374,6 +2450,7 @@ var DenglongTerminal = (function () {
           return null;
         }
         state.pool=pool;
+        preloadIcons(pool); /* 149币池图标后台分批预加载，不阻塞扫描 */
         return runWorkers(pool,6,function(t){
           return Promise.all([klines(t.symbol,"15m",60,now),klines(t.symbol,"1d",90,now)])
             .then(function(rs){ return {ticker:t,rows15:rs[0],dailyRows:rs[1]}; });
@@ -2782,31 +2859,202 @@ var DenglongTerminal = (function () {
     return xp.tp1_r+"R卖"+Math.round(xp.tp1_portion*100)+"% @ "+
       fmtPx(p.entry+xp.tp1_r*p.r);
   }
-  function avatarHtml(sym){
+  /* ===== V5.1 币种图标（老大指令：加入币安币种图标，尽量加载完）=====
+   * 图标源实测（2026-12-24）：币安静态源 bin.bnbstatic.com/static/assets/logos/{BASE}.png
+   * BTC/ETH/SOL/BNB/XRP/PEPE/DOGE/ADA/TRX/HYPE/PLUME 返回200 image/png；
+   * 1000PEPE/VVV/GPRO 直拼403，故1000系映射到基础币（1000PEPE->PEPE），
+   * 其余无图标币 onerror 自动退回彩色字母头像，不破图、不跳版（头像尺寸固定）。
+   * 预加载：主流五币优先，扫描出149币池后后台分批预加载（并发8），
+   * 不阻塞扫描；加载成功的记入缓存，渲染优先用已加载图标，
+   * 未加载完先字母头像，加载完自动换上（只换img不重排版式）。 */
+  var ICON_BASE="https://bin.bnbstatic.com/static/assets/logos/";
+  var ICON_ALIAS={"1000PEPE":"PEPE","1000SHIB":"SHIB","1000FLOKI":"FLOKI",
+    "1000BONK":"BONK","1000SATS":"SATS","1000LUNC":"LUNC","1000XEC":"XEC",
+    "1000RATS":"RATS","1000CAT":"CAT","1000CHEEMS":"CHEEMS","1000WHY":"WHY"};
+  var iconCache={};      /* base -> url（已加载成功） */
+  var iconFailed={};     /* base -> true（确认无图标，不再重试） */
+  var iconQueue=[];      /* 待预加载 base 队列 */
+  var iconQueued={};     /* base -> true（已在队列/加载中，去重） */
+  var iconInflight=0;
+  var ICON_CONCURRENCY=8;
+  var iconImageFactory=null; /* 测试注入用 */
+  function iconBase(sym){
+    var b=baseSym(sym||"").toUpperCase();
+    if(ICON_ALIAS[b])return ICON_ALIAS[b];
+    var m=b.match(/^1000(.+)$/);
+    if(m)return m[1];
+    return b;
+  }
+  function iconUrl(sym){
+    var b=iconBase(sym);
+    if(!/^[A-Z0-9]+$/.test(b))return null;
+    return ICON_BASE+b+".png";
+  }
+  function iconLoaded(sym){ return !!iconCache[iconBase(sym)]; }
+  function iconStats(){
+    return {loaded:Object.keys(iconCache).length,
+      failed:Object.keys(iconFailed).length,
+      queued:iconQueue.length,inflight:iconInflight,
+      concurrency:ICON_CONCURRENCY};
+  }
+  function pumpIconQueue(){
+    while(iconInflight<ICON_CONCURRENCY&&iconQueue.length){
+      var b=iconQueue.shift();
+      if(iconCache[b]||iconFailed[b]){ delete iconQueued[b]; continue; }
+      iconInflight++;
+      (function(base){
+        var img=iconImageFactory?iconImageFactory():
+          (typeof Image!=="undefined"?new Image():null);
+        if(!img){ iconInflight--; delete iconQueued[base]; return; }
+        img.onload=function(){
+          iconCache[base]=ICON_BASE+base+".png";
+          iconInflight--; delete iconQueued[base];
+          swapLoadedIcons(base); pumpIconQueue();
+        };
+        img.onerror=function(){
+          iconFailed[base]=true;
+          iconInflight--; delete iconQueued[base];
+          pumpIconQueue();
+        };
+        img.src=ICON_BASE+base+".png";
+      })(b);
+    }
+  }
+  function preloadIcons(symbols,priority){
+    var list=(symbols||[]).map(function(x){
+      return typeof x==="string"?x:(x&&x.symbol)||""; });
+    var bases=[];
+    list.forEach(function(sym){
+      var b=iconBase(sym);
+      if(b&&/^[A-Z0-9]+$/.test(b)&&!iconCache[b]&&!iconFailed[b]&&
+         !iconQueued[b]&&bases.indexOf(b)<0)bases.push(b);
+    });
+    bases.forEach(function(b){ iconQueued[b]=true; });
+    iconQueue=priority?bases.concat(iconQueue):iconQueue.concat(bases);
+    pumpIconQueue();
+    return bases.length;
+  }
+  function swapLoadedIcons(base){
+    if(typeof document==="undefined"||!document.querySelectorAll)return;
+    var url=iconCache[base]; if(!url)return;
+    var nodes=document.querySelectorAll(
+      'img.coinicon[data-icon-base="'+base+'"]');
+    for(var i=0;i<nodes.length;i++){
+      if(nodes[i].getAttribute("src")!==url)nodes[i].setAttribute("src",url);
+      nodes[i].style.display="";
+    }
+  }
+  function avatarHtml(sym,small){
     var b=baseSym(sym||"?");
     var palette=["#7c5cbf","#1f8a70","#b5541e","#2b6cb0","#9b2c5c","#4a7c2f",
       "#8a6d1d","#31517d","#7a3b2e","#276749","#5b4a8a","#96551f"];
     var h=0; for(var i=0;i<b.length;i++)h=(h*31+b.charCodeAt(i))>>>0;
-    return '<span class="avatar" style="background:'+palette[h%palette.length]+'">'+
-      esc(b.charAt(0)||"?")+'</span>';
+    var ib=iconBase(sym),url=iconUrl(sym);
+    var img=(url&&!iconFailed[ib])?
+      '<img class="coinicon" data-icon-base="'+esc(ib)+'" src="'+
+      esc(iconCache[ib]||url)+'" alt="" loading="lazy" decoding="async" '+
+      'onerror="this.remove()" onload="this.style.display=\'\'">':"";
+    return '<span class="avatar'+(small?" sm":"")+'" style="background:'+
+      palette[h%palette.length]+'">'+esc(b.charAt(0)||"?")+img+'</span>';
+  }
+  /* V5.0 仓位详情口径（全按登龙，不借参考站算法）：
+   * 初始数量 Q=单笔风险U÷R，持仓量=Q×剩余比例；
+   * 仓位价值=剩余持仓量×标记价格（无行情按开仓价估算并标注）；
+   * 保证金=仓位价值÷所选杠杆；ROE=浮盈÷保证金。
+   * 浮盈含已分批实现与往返成本，沿用 floatPnl 原口径。 */
+  function fmtQty(v){
+    if(v==null||!isFinite(v))return "—";
+    var a=Math.abs(v);
+    if(a>=10000)return v.toLocaleString("en-US",{maximumFractionDigits:0});
+    if(a>=1000)return v.toLocaleString("en-US",{maximumFractionDigits:2});
+    if(a>=1)return v.toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+    return v.toPrecision(4);
+  }
+  function fmtMoneyU(v,signed){
+    if(v==null||!isFinite(v))return "—";
+    var sign=signed?(v>=0?"+":"-"):(v<0?"-":"");
+    return sign+Math.abs(v).toLocaleString("en-US",
+      {minimumFractionDigits:2,maximumFractionDigits:2})+" U";
+  }
+  function positionDetailMetrics(p,price,leverage){
+    var lev=normalizeLeverage(leverage,selectedLeverage());
+    var riskU=p&&p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt;
+    var initialQty=p&&isFinite(p.r)&&p.r>0&&isFinite(riskU)?riskU/p.r:null;
+    var remaining=p&&isFinite(p.remaining)?p.remaining:null;
+    var remainingQty=initialQty!=null&&remaining!=null?initialQty*remaining:null;
+    var mark=price!=null&&isFinite(price)?price:null;
+    var valuePrice=mark!=null?mark:(p&&isFinite(p.entry)?p.entry:null);
+    var notional=remainingQty!=null&&valuePrice!=null?remainingQty*valuePrice:null;
+    var margin=notional!=null?notional/lev:null;
+    var f=p?floatPnl(p,mark):null;
+    return {leverage:lev,risk_usdt:riskU,initial_qty:initialQty,
+      remaining_qty:remainingQty,remaining:remaining,mark_price:mark,
+      value_price:valuePrice,value_price_is_entry:mark==null&&valuePrice!=null,
+      notional_usdt:notional,margin_usdt:margin,float:f,
+      roe_pct:f&&margin!=null&&margin>0?f.usdt/margin*100:null,
+      protect_price:p?protectOf(p):null,locked:p?dealLocked(p):false};
+  }
+  function posDetailField(k,v,sub){
+    return '<span class="pd-field"><span class="k">'+esc(k)+'</span>'+
+      '<span class="v">'+esc(v)+'</span>'+
+      (sub?'<span class="sub">'+esc(sub)+'</span>':"")+'</span>';
   }
   function posCard(p){
-    var price=state.prices[p.symbol],f=floatPnl(p,price);
+    var price=state.prices[p.symbol];
+    var m=positionDetailMetrics(p,price);
+    var f=m.float;
     var snap=p.entry_snapshot||{};
     var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
-    return '<div class="pos" data-sym="'+esc(p.symbol)+'"><div class="head"><span class="lhs">'+
-      avatarHtml(p.symbol)+'<span class="sym">'+
-      esc(baseSym(p.symbol))+'</span>'+pumpTagHtml(p.symbol)+' <span class="tag long">做多</span> <span class="tag lev">'+
-      selectedLeverage()+'X</span> <span class="tag strat">'+
-      esc(STRATEGY_CONFIG.strategy_name)+'</span> <span class="tag watch">'+
-      esc(stageLabel(p))+'</span></span><span class="pnl '+cls(f?f.usdt:null)+'">'+
-      (f?fmtU(f.usdt)+'<br><small>'+fmtR(f.r)+' · '+fmtPct(pnlRate)+'</small>':"—")+'</span></div>'+
+    var stage=slotStageLabel(p);
+    var stopState=m.locked?"已锁利":"初始";
+    return '<div class="pos posdetail" data-sym="'+esc(p.symbol)+'" data-pos-detail>'+
+      '<div class="pd-head"><span class="pd-title">'+avatarHtml(p.symbol)+
+      '<span class="sym">'+esc(baseSym(p.symbol))+'</span>'+
+      '<span class="pair">/USDT</span><span class="tag perp">永续</span>'+
+      pumpTagHtml(p.symbol)+'</span>'+
+      '<span class="pd-pnl '+cls(f?f.usdt:null)+'">'+
+      '<span class="pd-pnl-u">'+(f?fmtMoneyU(f.usdt,true):"—")+'</span>'+
+      '<span class="pd-roe">ROE '+(m.roe_pct==null?"—":fmtPct(m.roe_pct))+'</span></span></div>'+
+      '<div class="pd-tags"><span class="tag pd-long">多</span>'+
+      '<span class="tag long">做多</span>'+
+      '<span class="tag pd-lev">'+m.leverage+'x</span>'+
+      '<span class="tag pd-cross">全仓</span>'+
+      '<span class="tag watch">'+esc(stage)+'</span>'+
+      '<span class="tag held">持仓中</span>'+
+      '<span class="tag strat">'+esc(STRATEGY_CONFIG.strategy_name)+'</span>'+
+      (m.locked?'<span class="tag locked">◆已锁利</span>':"")+'</div>'+
+      '<div class="pd-fields">'+
+      posDetailField("持仓量",fmtQty(m.remaining_qty),
+        "剩余"+(p.remaining*100).toFixed(0)+"% · 初始数量"+fmtQty(m.initial_qty))+
+      posDetailField("保证金",fmtMoneyU(m.margin_usdt),
+        "占用保证金=仓位价值÷"+m.leverage+"x")+
+      posDetailField("开仓均价",fmtPx(p.entry),"开仓价 · 信号5m收盘价")+
+      posDetailField("标记价格",fmtPx(price),
+        price==null?"现价暂无，等行情":"现价 · 涨跌"+fmtPct(pnlRate))+
+      posDetailField("预估强平价","模拟不爆仓",
+        "保护价 "+fmtPx(m.protect_price)+" · "+stage)+
+      posDetailField("仓位价值",fmtMoneyU(m.notional_usdt),
+        m.value_price_is_entry?"剩余名义价值 · 无行情按开仓价估算":
+          "剩余名义价值=持仓量×标记价格")+
+      '</div>'+
+      '<div class="pd-stop"><div class="pd-stop-row">'+
+      '<span class="pd-stop-k">止损价</span><span class="pd-stop-v">'+fmtPx(p.stop)+'</span>'+
+      '<span class="tag">'+esc(stopState)+'</span>'+
+      (m.locked?'<span class="tag locked">◆已锁利</span>':"")+
+      '<span class="pd-stop-k">保护价</span><span class="pd-stop-v">'+
+      fmtPx(m.protect_price)+'</span></div>'+
+      '<div class="pd-stop-note">'+esc(stage)+' · 下一阶 '+esc(nextTrigger(p))+
+      '。止损/保护按登龙三阶规则自动走，只展示不手动设置；'+
+      '改出场规则需老大拍板。</div></div>'+
+      '<div class="pd-caliber">口径：持仓量=单笔风险'+m.risk_usdt+
+      'U÷R×剩余比例；仓位价值=剩余持仓量×标记价格；'+
+      '保证金=仓位价值÷所选杠杆；ROE=浮盈÷保证金。'+
+      '浮盈含已分批实现并扣往返成本'+
+      (f?'（'+fmtR(f.r)+'）':"")+'。</div>'+
       '<div class="grid">'+
-      cell("开仓价",fmtPx(p.entry))+cell("现价",fmtPx(price))+
-      cell("止损价",fmtPx(p.stop))+cell("保护价",fmtPx(protectOf(p)))+
       cell("下一阶触发",nextTrigger(p))+cell("剩余仓位",(p.remaining*100).toFixed(0)+"%")+
-      cell("占用保证金",positionOccupiedMarginUsdt(p).toFixed(1)+"U")+
-      cell("单笔风险",(p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt)+"U")+
+      cell("占用保证金",fmtMoneyU(m.margin_usdt))+
+      cell("单笔风险",m.risk_usdt+"U")+
       cell("已实现",fmtR(p.realized_r))+cell("结构位",fmtPx(p.struct_price))+
       cell("最高 / MFE",fmtPx(p.highest)+" / "+fmtR(p.mfe_r))+
       cell("最低 / MAE",fmtPx(p.lowest)+" / "+fmtR(p.mae_r))+
@@ -2820,7 +3068,7 @@ var DenglongTerminal = (function () {
       ' · 买入8条全过触发直接进场</div>'+
       '<div class="meta">event '+esc(p.event_id)+
       (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+
-      ' · 点卡片看K线详情</div></div>';
+      ' · 点仓位格展开此详情卡</div></div>';
   }
   function cell(k,v){
     return '<span><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></span>';
@@ -2843,7 +3091,7 @@ var DenglongTerminal = (function () {
     var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
     return '<div class="slot" data-sym="'+esc(p.symbol)+'" data-slot="'+(idx+1)+'">'+
       '<div class="slot-no">仓位 '+(idx+1)+'</div>'+
-      '<div class="slot-sym"><span class="sym">'+esc(baseSym(p.symbol))+'</span>'+
+      '<div class="slot-sym">'+avatarHtml(p.symbol,true)+'<span class="sym">'+esc(baseSym(p.symbol))+'</span>'+
       '<span class="tag held">持仓中</span><span class="tag long">做多</span>'+
       pumpTagHtml(p.symbol)+'</div>'+
       '<div class="slot-pnl '+cls(f?f.usdt:null)+'">'+
@@ -2881,7 +3129,7 @@ var DenglongTerminal = (function () {
         "展示杠杆"+selectedLeverage(led)+"倍 · 保证金口径"+STRATEGY_CONFIG.risk.margin_usdt+"U")+
       '</div><div class="slotgrid">'+slots+'</div>'+
       '<div class="note">仓位不限量，按买入8条信号开单；空格只是等待示意，'+
-      '不是仓位上限。点仓位格看K线与入场/止损/保护/下一阶全字段。</div></section>';
+      '不是仓位上限。点仓位格展开详情卡，看持仓量/保证金/标记价格/止损保护全字段。</div></section>';
   }
   function ledgerStatsHtml(){
     return accountHtml();
@@ -3179,7 +3427,7 @@ var DenglongTerminal = (function () {
         (p.net_r!=null?p.net_r*(p.risk_usdt!=null?p.risk_usdt:
           STRATEGY_CONFIG.risk.risk_usdt):null));
     return '<div class="dealrow" data-deal="'+esc(p.symbol)+'">'+
-      '<span class="deal-sym">'+esc(baseSym(p.symbol))+'</span>'+
+      '<span class="deal-sym">'+avatarHtml(p.symbol,true)+esc(baseSym(p.symbol))+'</span>'+
       '<span class="deal-px">'+fmtPx(p.entry)+' → '+
         (isOpen?"持仓中":fmtPx(p.close_price))+'</span>'+
       '<span class="deal-pnl '+cls(pnl)+'">'+dealPnlText(pnl)+'</span>'+
@@ -3319,7 +3567,7 @@ var DenglongTerminal = (function () {
       '<li><span class="step">出货风险</span><span class="what">盯全池149且排除持仓币：最近15m跌≥1%、15m量比≥1.5倍、主动买占比≤45%、15m净流入&lt;0，4条中3条触发，4条全中标强出货风险</span></li>'+
       '<li><span class="step">出货形态</span><span class="what">只分类文案、不改4中3触发：冲高回落=最近15m长上影线占振幅≥50%；量价背离=价格创近20根15m新高但量比&lt;0.8；放量滞涨=量比≥2但15m涨幅≤0.5%或为负；多形态命中取最显著，无形态用通用出货文案</span></li>'+
       '<li><span class="step">口径</span><span class="what">四项真实字段复用扫描已抓15m K线（1h涨幅/15m涨跌/15m量比/主动买占比/净流入代理），零新增请求；同币同类1小时冷却不重复刷</span></li>'+
-      '<li><span class="step">展示</span><span class="what">精选拉升异动最多展现15卡片（强拉升优先，其次1h涨幅/量比，超过注共N只只显示前15，角标仍真实总数，出货风险不设上限）；异动卡按进入时间分亮度：刚触发≤15分钟亮边框+微亮底+「新进」标，15-60分钟正常，&gt;60分钟暗一档，卡上显示进入x分钟前，进入时间用事件首次触发真实记录</span></li>'+
+      '<li><span class="step">展示</span><span class="what">精选拉升异动最多展现15卡片（强拉升优先，其次1h涨幅/量比，超过注共N只只显示前15，角标仍真实总数，出货风险不设上限）；异动卡按进入时间分亮度：刚触发≤15分钟亮边框+微亮底+「新进」标，15-60分钟正常，&gt;60分钟暗一档，卡上显示进入x分钟前，进入时间用事件首次触发真实记录；新触发时页面顶部弹出提醒条（图标/标题/一句话/24h涨跌），点弹窗跳精选对应子页，点×关闭，8秒自动消失，最多叠3条，同币同类1小时冷却内不重复弹</span></li>'+
       '<li><span class="step">定位</span><span class="what">只提醒，不自动平仓、不改登龙入场/出场规则；短周期提醒，不能当建仓/平仓依据</span></li>'+
       '<li><span class="step">记账</span><span class="what">异动事件存账本（时间/币/类型/强度/四项数值/当时价/持仓浮盈），1h/4h后涨跌数据可得时回填，分析页统计攒样本验证提醒准不准，样本不足30只看不下结论</span></li>'+
       '</ul></section>'+
@@ -3549,6 +3797,98 @@ var DenglongTerminal = (function () {
         String(a.symbol||"").localeCompare(String(b.symbol||""));
     }).slice(0,Math.max(0,n));
   }
+  /* 异动一句话文案（卡片与弹窗共用，真实数值）：
+   * 出货有形态用形态文案，否则「1小时/15分钟涨跌，成交x万USDT，量能x倍。」 */
+  function anomalySentence(a){
+    var m=(a&&a.metrics)||{};
+    var movePct=a&&a.kind==="pump"?m.chg_1h_pct:m.chg_15m_pct;
+    var moveText=movePct==null||!isFinite(movePct)?"暂无":
+      (movePct>=0?"涨 ":"跌 ")+Math.abs(movePct).toFixed(2)+"%";
+    var quoteWan=m.quote_vol_1h==null||!isFinite(m.quote_vol_1h)?null:
+      m.quote_vol_1h/10000;
+    var quoteText=quoteWan==null?"暂无":
+      quoteWan.toFixed(quoteWan>=100||quoteWan%1===0?0:1)+" 万 USDT";
+    var volText=m.vol_mult_15m==null||!isFinite(m.vol_mult_15m)?"暂无":
+      m.vol_mult_15m.toFixed(2)+" 倍";
+    var pattern=a&&a.kind==="dump"?(a.pattern||anomalyDumpPattern(m)):null;
+    return pattern?pattern.text:
+      (a&&a.kind==="pump"?"1小时":"15分钟")+moveText+
+      "，成交 "+quoteText+"，量能 "+volText+"。";
+  }
+  /* 异动弹窗提醒（V5.2，老大发图「这个是弹出来的」）：
+   * 新触发才弹，与事件记账同源：recordAnomalyEvents 真正记下新事件
+   * （同币同类1小时冷却外）时才入队，冷却内重复触发不重复弹。
+   * 顶部弹出条照图：图标/标题/一句话/24h涨跌/×；点弹窗跳精选对应
+   * 子页，点×关闭，8秒自动消失，最多叠3条新顶旧。
+   * 只提醒不下单不平仓，不改登龙入场/出场。 */
+  function pruneAnomalyToasts(now){
+    var ts=typeof now==="number"?now:Date.now();
+    var before=(state.anomalyToasts||[]).length;
+    state.anomalyToasts=(state.anomalyToasts||[]).filter(function(t){
+      return t.expires_at>ts; });
+    return before-state.anomalyToasts.length;
+  }
+  function queueAnomalyToast(a,now){
+    if(!a||(a.kind!=="pump"&&a.kind!=="dump")||!a.symbol)return null;
+    var ts=typeof now==="number"?now:Date.now();
+    pruneAnomalyToasts(ts);
+    var dup=(state.anomalyToasts||[]).some(function(t){
+      return t.symbol===a.symbol&&t.kind===a.kind; });
+    if(dup)return null;
+    var toast={id:++state.anomalyToastSeq,symbol:a.symbol,kind:a.kind,
+      strong:!!a.strong,text:anomalySentence(a),
+      chg24:a.chg24!=null&&isFinite(a.chg24)?a.chg24:null,
+      at:ts,expires_at:ts+ANOMALY_CONFIG.toast_ms};
+    state.anomalyToasts.unshift(toast);
+    state.anomalyToasts=state.anomalyToasts.slice(0,ANOMALY_CONFIG.toast_limit);
+    if(typeof document!=="undefined"&&typeof setTimeout!=="undefined")
+      setTimeout(function(){
+        if(pruneAnomalyToasts(Date.now())>0)render();
+      },ANOMALY_CONFIG.toast_ms+100);
+    return toast;
+  }
+  function dismissAnomalyToast(id){
+    var before=(state.anomalyToasts||[]).length;
+    state.anomalyToasts=(state.anomalyToasts||[]).filter(function(t){
+      return String(t.id)!==String(id); });
+    return before-state.anomalyToasts.length;
+  }
+  function openAnomalyToast(id){
+    var toast=(state.anomalyToasts||[]).filter(function(t){
+      return String(t.id)===String(id); })[0];
+    if(!toast)return null;
+    dismissAnomalyToast(id);
+    state.view="home"; state.homeTab="signals";
+    state.featuredTab=toast.kind==="dump"?"dump":"pump";
+    state.detail=null;
+    if(typeof document!=="undefined")render();
+    return toast;
+  }
+  function anomalyToastHtml(toasts,now){
+    var ts=typeof now==="number"?now:Date.now();
+    var list=(toasts!=null?toasts:(state.anomalyToasts||[]))
+      .filter(function(t){ return t.expires_at>ts; })
+      .slice(0,ANOMALY_CONFIG.toast_limit);
+    if(!list.length)return "";
+    var pumpIcon='<svg viewBox="0 0 24 24" aria-hidden="true">'+
+      '<path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/></svg>';
+    var dumpIcon='<svg viewBox="0 0 24 24" aria-hidden="true">'+
+      '<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.5h.01"/></svg>';
+    return '<div class="anomtoasts" role="status" aria-live="polite">'+
+      list.map(function(t){
+        var label=t.kind==="pump"?"拉升异动":"出货风险";
+        return '<div class="anomtoast '+t.kind+'" data-toast-open="'+t.id+
+          '" role="button" aria-label="'+label+' '+esc(baseSym(t.symbol))+
+          '/USDT，点开看精选">'+
+          '<span class="anomtoast-icon">'+(t.kind==="pump"?pumpIcon:dumpIcon)+'</span>'+
+          '<span class="anomtoast-main"><span class="anomtoast-title">'+label+
+          ' <b>'+esc(baseSym(t.symbol))+'/USDT</b></span>'+
+          '<span class="anomtoast-text">'+esc(t.text)+'</span></span>'+
+          '<span class="anomtoast-chg '+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span>'+
+          '<button class="anomtoast-close" data-toast-close="'+t.id+
+          '" aria-label="关闭提醒">×</button></div>';
+      }).join("")+'</div>';
+  }
   /* 异动卡片照参考截图内容结构；成交额=最近4根已收盘15m成交额合计。 */
   function anomalyCardHtml(a,now){
     var m=a.metrics||{};
@@ -3556,18 +3896,8 @@ var DenglongTerminal = (function () {
       a.entered_at!=null?a.entered_at:a.enteredAt,now);
     var strength=a.kind==="pump"?(a.strong?"强拉升":"拉升"):
       (a.strong?"强出货风险":"出货风险");
-    var movePct=a.kind==="pump"?m.chg_1h_pct:m.chg_15m_pct;
-    var moveText=movePct==null?"暂无":
-      (movePct>=0?"涨 ":"跌 ")+Math.abs(movePct).toFixed(2)+"%";
-    var quoteWan=m.quote_vol_1h==null||!isFinite(m.quote_vol_1h)?null:
-      m.quote_vol_1h/10000;
-    var quoteText=quoteWan==null?"暂无":
-      quoteWan.toFixed(quoteWan>=100||quoteWan%1===0?0:1)+" 万 USDT";
-    var volText=m.vol_mult_15m==null?"暂无":m.vol_mult_15m.toFixed(2)+" 倍";
     var pattern=a.kind==="dump"?(a.pattern||anomalyDumpPattern(m)):null;
-    var sentence=pattern?pattern.text:
-      (a.kind==="pump"?"1小时":"15分钟")+moveText+
-      "，成交 "+quoteText+"，量能 "+volText+"。";
+    var sentence=anomalySentence(a);
     var fundText;
     if(m.active_buy_pct==null||m.net_flow_15m==null)
       fundText="资金数据暂无";
@@ -3588,7 +3918,7 @@ var DenglongTerminal = (function () {
     }
     return '<div class="anomcard row '+a.kind+" "+fresh.tier+
       '" data-sym="'+esc(a.symbol)+'">'+
-      '<div class="anomhead"><span class="anomsym">'+esc(baseSym(a.symbol))+
+      '<div class="anomhead">'+avatarHtml(a.symbol,true)+'<span class="anomsym">'+esc(baseSym(a.symbol))+
       '/USDT</span><span class="tag watch">合约</span>'+
       '<span class="tag '+(a.kind==="pump"?"enter":"warn")+'">1h</span>'+
       '<span class="tag '+(a.kind==="pump"?"pump":"warn")+'">'+strength+'</span>'+
@@ -3654,6 +3984,7 @@ var DenglongTerminal = (function () {
         float_r:a.float_r!=null?a.float_r:null,
         after_1h_pct:null,after_1h_at:null,after_4h_pct:null,after_4h_at:null});
       added++;
+      queueAnomalyToast(a,now); /* 新进才弹：冷却内不记事件也就不会重复弹 */
     });
     if(led.anomaly_events.length>1000)
       led.anomaly_events=led.anomaly_events.slice(-1000);
@@ -4333,7 +4664,7 @@ var DenglongTerminal = (function () {
       state.conn==="已连接"?"系统运行中":state.conn;
     var backBtn=(!state.detail&&state.view!=="home")?
       '<button class="backbtn" data-goto="home">← 总览</button>':"";
-    var html='<div class="top"><div class="toprow">'+backBtn+'<div class="brand">'+
+    var html=anomalyToastHtml(null,now)+'<div class="top"><div class="toprow">'+backBtn+'<div class="brand">'+
       '<span class="dragon">龙</span><h1>登龙三阶<span class="desk">行情监控台</span>'+
       '<span class="verpill">'+UI_VERSION+' 独立模拟</span>'+
       '<span class="slogan">洞察市场 · 把握机会 · 精准交易</span></h1></div>'+
@@ -4368,6 +4699,12 @@ var DenglongTerminal = (function () {
     }
   }
   function bind(app){
+    app.querySelectorAll("[data-toast-close]").forEach(function(b){
+      b.onclick=function(ev){
+        if(ev&&ev.stopPropagation)ev.stopPropagation();
+        dismissAnomalyToast(b.getAttribute("data-toast-close")); render(); }; });
+    app.querySelectorAll("[data-toast-open]").forEach(function(el){
+      el.onclick=function(){ openAnomalyToast(el.getAttribute("data-toast-open")); }; });
     app.querySelectorAll("[data-sub-pos]").forEach(function(b){
       b.onclick=function(){ state.posTab=b.getAttribute("data-sub-pos");
         state.detail=null; render(); }; });
@@ -4593,6 +4930,7 @@ var DenglongTerminal = (function () {
   function init(){
     if(state.started||typeof document==="undefined")return;
     state.started=true;
+    preloadIcons(MAJOR_SYMBOLS,true); /* 主流五币图标优先预加载 */
     ledgerLoad();
     state.heartbeatAt=Date.now();
     lockAcquire();
@@ -4661,6 +4999,9 @@ var DenglongTerminal = (function () {
     anomalyEval:anomalyEval,anomalyDumpPattern:anomalyDumpPattern,
     anomalyAlerts:anomalyAlerts,pumpDisplayList:pumpDisplayList,
     anomalyFreshness:anomalyFreshness,anomalyCardHtml:anomalyCardHtml,
+    anomalySentence:anomalySentence,anomalyToastHtml:anomalyToastHtml,
+    queueAnomalyToast:queueAnomalyToast,dismissAnomalyToast:dismissAnomalyToast,
+    openAnomalyToast:openAnomalyToast,pruneAnomalyToasts:pruneAnomalyToasts,
     recordAnomalyEvents:recordAnomalyEvents,
     updateAnomalyOutcomes:updateAnomalyOutcomes,anomalyStats:anomalyStats,
     anomalyStatsHtml:anomalyStatsHtml,pumpTagHtml:pumpTagHtml,
@@ -4671,13 +5012,18 @@ var DenglongTerminal = (function () {
     homeHtml:homeHtml,strategyHtml:strategyHtml,positionsHtml:positionsHtml,
     closedHtml:closedHtml,entriesHtml:entriesHtml,dealRowHtml:dealRowHtml,
     dealLocked:dealLocked,dealReason:dealReason,ledgerStatsHtml:ledgerStatsHtml,
-    posCard:posCard,accountHtml:accountHtml,equitySeries:equitySeries,
+    posCard:posCard,positionDetailMetrics:positionDetailMetrics,fmtQty:fmtQty,accountHtml:accountHtml,equitySeries:equitySeries,
     posAccountHtml:posAccountHtml,autoSimBarHtml:autoSimBarHtml,openPositionsHtml:openPositionsHtml,posSlotHtml:posSlotHtml,emptySlotHtml:emptySlotHtml,slotStageLabel:slotStageLabel,drawerHeadHtml:drawerHeadHtml,
     autoSimStatus:autoSimStatus,tradeParamsHtml:tradeParamsHtml,leverageEditorHtml:leverageEditorHtml,paramHelpHtml:paramHelpHtml,
     normalizeLeverage:normalizeLeverage,selectedLeverage:selectedLeverage,setLeverage:setLeverage,saveSettings:saveSettings,
     positionNotionalUsdt:positionNotionalUsdt,positionOccupiedMarginUsdt:positionOccupiedMarginUsdt,
     totalOccupiedMarginUsdt:totalOccupiedMarginUsdt,
     drawEquityCurve:drawEquityCurve,UI_VERSION:UI_VERSION,
+    iconUrl:iconUrl,iconBase:iconBase,iconLoaded:iconLoaded,iconStats:iconStats,
+    preloadIcons:preloadIcons,avatarHtml:avatarHtml,ICON_BASE:ICON_BASE,
+    _setIconImageFactory:function(f){ iconImageFactory=f; },
+    _resetIcons:function(){ iconCache={}; iconFailed={}; iconQueue=[];
+      iconQueued={}; iconInflight=0; },
     MAJOR_SYMBOLS:MAJOR_SYMBOLS,majorScore:majorScore,majorFromRows:majorFromRows,
     refreshMajors:refreshMajors,majorsHtml:majorsHtml,detailHtml:detailHtml,
     guanShiHtml:guanShiHtml,statusHtml:statusHtml,
@@ -4692,6 +5038,7 @@ var DenglongTerminal = (function () {
       state.classOk=null; state.classCheckedAt=null;
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
+      state.anomalyToasts=[]; state.anomalyToastSeq=0;
       state.homeTab="market"; state.featuredTab="pump"; state.drawerParams=false; state.drawerEntries=false; state.drawerLeverage=false; state.leverageDraft=null; state.drawerParamHelp=false; state.paramSavedAt=0; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
