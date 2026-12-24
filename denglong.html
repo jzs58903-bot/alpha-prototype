@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://bin.bnbstatic.com https://cdn.jsdelivr.net; connect-src https://fapi.binance.com; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>登龙三阶 · 行情终端</title>
 <style>
@@ -699,7 +701,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v5.6"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v5.7"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -752,7 +754,9 @@ var DenglongTerminal = (function () {
     lastScanSuccessAt:null, heartbeatAt:null, lastOpenedCount:0,
     classOk:null,classCheckedAt:null,
     majors:{},majorsAt:0,majorsErr:null,majorsInflight:null,
-    anomalyToasts:[],anomalyToastSeq:0
+    anomalyToasts:[],anomalyToastSeq:0,
+    ledgerRaw:null,ledgerSaveError:null,ledgerBytes:0,lockSeq:0,
+    priceAt:{},backoffKind:null,scanSeq:0
   };
   var MAJOR_SYMBOLS=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"];
   /* 异动感知二次提醒（V4.0，老大拍板：拉升盯持仓、出货盯全池）：
@@ -804,6 +808,11 @@ var DenglongTerminal = (function () {
     if(v==null||!isFinite(v))return String(v);
     if(Object.is(v,-0))return "-0.0";
     var s=String(v);
+    if(Math.abs(v)>=1e16||(Math.abs(v)>0&&Math.abs(v)<1e-4)){
+      var e=v.toExponential(); var mm=e.match(/^(-?\d+(?:\.\d+)?)e([+-]?\d+)$/);
+      if(mm)return mm[1]+"e"+(parseInt(mm[2],10)<0?"-":"+")+
+        ("0"+Math.abs(parseInt(mm[2],10))).slice(-2);
+    }
     if(/^-?\d+$/.test(s))return s+".0";
     var m=s.match(/^(-?\d+(?:\.\d+)?)e([+-]?\d+)$/);
     if(m){var exp=parseInt(m[2],10);return m[1]+"e"+(exp<0?"-":"+")+("0"+Math.abs(exp)).slice(-2);}
@@ -845,9 +854,11 @@ var DenglongTerminal = (function () {
       return {t:num(k.t),o:num(k.o),h:num(k.h),l:num(k.l),c:num(k.c),
         vol:num(k.vol),ct:num(k.ct),quoteVol:num(k.quoteVol),takerBuyQuote:num(k.takerBuyQuote)};
     }).filter(function(r){
-      if(!(r.t!=null&&r.o!=null&&r.h!=null&&r.l!=null&&r.c!=null))return false;
+      if(!(r.t!=null&&r.o>0&&r.h>0&&r.l>0&&r.c>0))return false;
+      if(r.h<Math.max(r.o,r.c)||r.l>Math.min(r.o,r.c)||r.h<r.l)return false;
       return (r.ct!=null?r.ct:r.t+intervalMs-1)<=ts;
-    }).sort(function(a,b){return a.t-b.t;});
+    }).sort(function(a,b){return a.t-b.t;}).filter(function(r,i,a){
+      return i===a.length-1||a[i+1].t!==r.t; });
   }
   /* 15m净流入（主动净买代理）：最近已收盘15m，2×主动买入额−成交额；
    * 扫描本就对149池全量抓15m K线，复用不新增请求。 */
@@ -879,7 +890,10 @@ var DenglongTerminal = (function () {
       is_new_high_15m:rows.length>=21?
         last.h>Math.max.apply(null,rows.slice(-21,-1).map(function(r){
           return r.h; })):null,
-      price:last.c, at:last.t
+      price:last.c, at:last.t,
+      candle_close_at:(last.ct!=null?last.ct+1:last.t+15*60000),
+      data_age_sec:Math.max(0,Math.round((now-(last.ct!=null?last.ct+1:
+        last.t+15*60000))/1000))
     };
   }
   function anomalyEval(m){
@@ -952,6 +966,7 @@ var DenglongTerminal = (function () {
       }
     }
     if(!best)return null;
+    best.end_age_bars=win.length-1-best.end_index;
     best.touch_count=win.filter(function(r){return r.h>=best.box_top*B.touch_ratio;}).length;
     return best.touch_count<B.min_touch?null:best;
   }
@@ -962,10 +977,12 @@ var DenglongTerminal = (function () {
     P.exclude_symbols.concat(P.exclude_stable).forEach(function(x){excl[x]=1;});
     var list=Object.keys(tickersMap||{}).map(function(k){return tickersMap[k];}).filter(function(t){
       if(!t||!/USDT$/.test(t.symbol)||!(t.quoteVol>0))return false;
+      if(t.chg24==null||!isFinite(t.chg24))return false;
       if(excl[t.symbol])return false;
       var c=classification[t.symbol];
-      return c&&c.contractType===P.contract_type&&c.underlyingType===P.underlying_type;
-    }).sort(function(a,b){return (b.chg24||0)-(a.chg24||0);}).slice(0,P.size);
+      return c&&c.contractType===P.contract_type&&c.underlyingType===P.underlying_type&&
+        (c.status==null||c.status==="TRADING");
+    }).sort(function(a,b){return b.chg24-a.chg24;}).slice(0,P.size);
     list.forEach(function(t,i){t.pool_rank=i+1;});
     return list;
   }
@@ -1049,7 +1066,12 @@ var DenglongTerminal = (function () {
       alignment_score:rating?rating.alignment_score:null,
       combined_score:rating?rating.combined_score:null,
       combined_stars:rating?rating.combined_stars:null,
-      pool_rank:input.pool_rank!=null?input.pool_rank:null,conditions:conds};
+      pool_rank:input.pool_rank!=null?input.pool_rank:null,conditions:conds,
+      box_end_time:box.end_time!=null?box.end_time:null,
+      box_end_age_bars:box.end_age_bars!=null?box.end_age_bars:null,
+      data_age_sec:Math.max(0,Math.round((now-signalTime)/1000)),
+      rows15_age_sec:last15?Math.max(0,Math.round((now-
+        ((last15.ct!=null?last15.ct+1:last15.t+15*60000)))/1000)):null};
     return {pass:true,conditions:conds,box:box,entry:entry,stop:stop,r:r,
       signal_time:signalTime,entry_snapshot:snapshot,rows15:rows15,rows5:rows5,
       ma25_15m:ma25,low60:low60,last5:last};
@@ -1060,22 +1082,95 @@ var DenglongTerminal = (function () {
     return {version:1,account_id:ACCOUNT_ID,account_name:ACCOUNT_NAME,ledger_name:LEDGER_NAME,
       positions:[],last_signal:{},seen_event_ids:{},last_advance_at:null,
       settings:{leverage:STRATEGY_CONFIG.risk.leverage},
-      anomaly_events:[], anomaly_active:{},
+      anomaly_events:[], anomaly_active:{},_rev:0,_updated_at:null,
       created_at:typeof now==="number"?now:Date.now()};
+  }
+  function cleanNum(v,fallback){ var n=num(v); return n==null?fallback:n; }
+  function cleanStar(v){ var n=num(v); return n!=null&&n>=1&&n<=5?Math.round(n):null; }
+  function cleanPosition(p){
+    if(!p||typeof p!=="object")return null;
+    var entry=num(p.entry),stop=num(p.stop),r=num(p.r);
+    if(!p.event_id||typeof p.symbol!=="string"||!/^[A-Z0-9]+USDT$/.test(p.symbol)||
+       !(entry>0)||!(stop>0)||!(r>0))return null;
+    var out=Object.assign({},p);
+    out.event_id=String(p.event_id); out.entry=entry; out.stop=stop; out.r=r;
+    out.status=p.status==="closed"?"closed":"open";
+    out.stage=Math.max(0,Math.min(2,Math.floor(cleanNum(p.stage,0))));
+    out.remaining=out.status==="closed"?0:
+      Math.max(0,Math.min(1,cleanNum(p.remaining,1)));
+    ["signal_time","opened_at","closed_at","last_advance_at","last_candle_t",
+     "market_price_at"].forEach(function(k){ out[k]=num(p[k]); });
+    ["risk_pct","entry_lag_ms","entry_lag_sec","signal_entry_price",
+     "market_price_at_open","entry_deviation_pct","entry_deviation_r",
+     "risk_usdt","margin_usdt","occupied_margin_usdt","cost_r","box_top",
+     "box_bottom","protect_price","struct_price","highest","lowest","mfe_r",
+     "mae_r","close_price","net_r","pnl_usdt","realized_r"].forEach(function(k){
+       out[k]=num(p[k]); });
+    if(out.risk_usdt==null||!(out.risk_usdt>0))out.risk_usdt=STRATEGY_CONFIG.risk.risk_usdt;
+    if(out.cost_r==null)out.cost_r=STRATEGY_CONFIG.risk.cost_pct/(r/entry);
+    if(out.realized_r==null)out.realized_r=0;
+    if(out.protect_price==null)out.protect_price=stop;
+    if(out.highest==null)out.highest=entry;
+    if(out.lowest==null)out.lowest=entry;
+    if(out.mfe_r==null)out.mfe_r=(out.highest-entry)/r;
+    if(out.mae_r==null)out.mae_r=(out.lowest-entry)/r;
+    out.box_len=num(p.box_len); out.pool_rank=num(p.pool_rank);
+    out.leverage=normalizeLeverage(p.leverage,STRATEGY_CONFIG.risk.leverage);
+    out.struct_below_count=Math.max(0,Math.floor(cleanNum(p.struct_below_count,0)));
+    out.gap_recovered=!!p.gap_recovered;
+    out.gap_sec=Math.max(0,cleanNum(p.gap_sec,0));
+    out.events=Array.isArray(p.events)?p.events.filter(function(e){
+      return e&&typeof e==="object"&&isFinite(num(e.at)); }).map(function(e){
+        var ev=Object.assign({},e); ev.at=num(e.at);
+        ["price","portion","realized_r_step","pnl_usdt_step","remaining_after",
+         "protect_price","fee_r"].forEach(function(k){ ev[k]=num(e[k]); });
+        ev.type=String(e.type||""); ev.label=String(e.label||e.reason||e.type||"");
+        return ev; }):[];
+    var xp=Object.assign({},EXIT_V2);
+    if(p.exit_params&&typeof p.exit_params==="object")
+      Object.keys(xp).forEach(function(k){
+        var v=num(p.exit_params[k]); if(v!=null)xp[k]=v; });
+    out.exit_params=xp; out.exit_version=cleanNum(p.exit_version,xp.version);
+    out.entry_snapshot=p.entry_snapshot&&typeof p.entry_snapshot==="object"?
+      Object.assign({},p.entry_snapshot):{};
+    ["guanshi_stars","confidence_stars","combined_stars"].forEach(function(k){
+      if(out.entry_snapshot[k]!=null)
+        out.entry_snapshot[k]=cleanStar(out.entry_snapshot[k]); });
+    if(out.status==="closed"&&out.net_r==null&&out.close_price!=null){
+      out.net_r=out.realized_r+out.remaining*((out.close_price-entry)/r)-out.cost_r;
+    }
+    if(out.status==="closed"&&out.pnl_usdt==null&&out.net_r!=null)
+      out.pnl_usdt=out.net_r*out.risk_usdt;
+    return out;
   }
   function cleanLedger(raw){
     var led=raw&&typeof raw==="object"?raw:{};
+    if(led.account_id!=null&&led.account_id!==ACCOUNT_ID)
+      return emptyLedger(Date.now());
     var out=emptyLedger(isFinite(led.created_at)?led.created_at:Date.now());
-    out.positions=Array.isArray(led.positions)?led.positions.filter(function(p){
-      return p&&p.event_id&&p.symbol&&isFinite(p.entry)&&isFinite(p.stop)&&isFinite(p.r); }):[];
-    out.last_signal=led.last_signal&&typeof led.last_signal==="object"?led.last_signal:{};
-    out.seen_event_ids=led.seen_event_ids&&typeof led.seen_event_ids==="object"?led.seen_event_ids:{};
+    out._rev=Math.max(0,Math.floor(cleanNum(led._rev,0)));
+    out._updated_at=num(led._updated_at);
+    out.positions=Array.isArray(led.positions)?
+      led.positions.map(cleanPosition).filter(Boolean):[];
+    out.last_signal={};
+    if(led.last_signal&&typeof led.last_signal==="object"&&!Array.isArray(led.last_signal))
+      Object.keys(led.last_signal).forEach(function(k){
+        var v=num(led.last_signal[k]);
+        if(v!=null&&v<=Date.now()+300000)out.last_signal[k]=v; });
+    out.seen_event_ids={};
+    if(Array.isArray(led.seen_event_ids))
+      led.seen_event_ids.forEach(function(id){
+        if(id)out.seen_event_ids[String(id)]=out.created_at; });
+    else if(led.seen_event_ids&&typeof led.seen_event_ids==="object")
+      Object.keys(led.seen_event_ids).forEach(function(k){
+        var v=num(led.seen_event_ids[k]);
+        out.seen_event_ids[k]=v!=null?v:out.created_at; });
     out.last_advance_at=isFinite(led.last_advance_at)?led.last_advance_at:null;
     out.settings={leverage:normalizeLeverage(
       led.settings&&led.settings.leverage,STRATEGY_CONFIG.risk.leverage)};
     out.anomaly_events=Array.isArray(led.anomaly_events)?
       led.anomaly_events.filter(function(e){
-        return e&&e.symbol&&e.kind&&isFinite(e.at); }).slice(-1000):[];
+        return e&&e.symbol&&e.kind&&isFinite(num(e.at)); }).slice(-1000):[];
     out.anomaly_active={};
     if(led.anomaly_active&&typeof led.anomaly_active==="object")
       Object.keys(led.anomaly_active).forEach(function(k){
@@ -1086,12 +1181,66 @@ var DenglongTerminal = (function () {
       });
     return out;
   }
+  function posRank(p){
+    return (p.status==="closed"?1000:0)+(p.stage||0)*100+
+      (p.events?p.events.length:0)*10+(1-(p.remaining==null?1:p.remaining));
+  }
+  function mergeLedgers(a,b){
+    a=cleanLedger(a); b=cleanLedger(b);
+    var out=cleanLedger(b),byId={};
+    a.positions.concat(b.positions).forEach(function(p){
+      var cur=byId[p.event_id];
+      if(!cur||posRank(p)>posRank(cur)||
+         (posRank(p)===posRank(cur)&&
+          (p.last_advance_at||0)>=(cur.last_advance_at||0)))byId[p.event_id]=p;
+    });
+    out.positions=Object.keys(byId).map(function(k){return byId[k];})
+      .sort(function(x,y){return (x.opened_at||0)-(y.opened_at||0);});
+    [a,b].forEach(function(l){
+      Object.keys(l.seen_event_ids).forEach(function(k){
+        out.seen_event_ids[k]=Math.max(out.seen_event_ids[k]||0,
+          l.seen_event_ids[k]||0); });
+      Object.keys(l.last_signal).forEach(function(k){
+        out.last_signal[k]=Math.max(out.last_signal[k]||0,l.last_signal[k]||0); });
+    });
+    var evSeen={}; out.anomaly_events=[];
+    a.anomaly_events.concat(b.anomaly_events).forEach(function(e){
+      var k=e.at+"|"+e.symbol+"|"+e.kind;
+      if(!evSeen[k]){ evSeen[k]=1; out.anomaly_events.push(e); } });
+    out.anomaly_events.sort(function(x,y){return x.at-y.at;});
+    out.anomaly_events=out.anomaly_events.slice(-1000);
+    out.anomaly_active=Object.assign({},a.anomaly_active,b.anomaly_active);
+    out.last_advance_at=Math.max(a.last_advance_at||0,b.last_advance_at||0)||null;
+    out._rev=Math.max(a._rev||0,b._rev||0);
+    out.created_at=Math.min(a.created_at||Date.now(),b.created_at||Date.now());
+    return out;
+  }
+  function readStoredLedger(){
+    var s=store(),raw=null;
+    try{ if(s)raw=s.getItem(LEDGER_KEY); }catch(e){}
+    if(!raw)return {raw:null,ledger:null};
+    try{ return {raw:raw,ledger:cleanLedger(JSON.parse(raw))}; }
+    catch(e){ return {raw:raw,ledger:null}; }
+  }
+  function slimLedger(led){
+    var out=cleanLedger(led),cut=Date.now()-30*86400000;
+    Object.keys(out.seen_event_ids).forEach(function(k){
+      if(out.seen_event_ids[k]<cut)delete out.seen_event_ids[k]; });
+    out.anomaly_events=out.anomaly_events.slice(-500);
+    out.positions=out.positions.map(function(p){
+      if(p.status!=="closed")return p;
+      var q=Object.assign({},p); delete q.strategy_params_snapshot;
+      if(q.entry_snapshot){ q.entry_snapshot=Object.assign({},q.entry_snapshot);
+        delete q.entry_snapshot.conditions; }
+      return q; });
+    return out;
+  }
 
   /* V4.7 杠杆设置：只影响模拟占用保证金展示，不进策略引擎。
    * 仓位价值按单笔风险反算名义价值：risk_usdt / (r/entry)；
    * 占用保证金 = 仓位价值 / 所选杠杆。入场/出场/风险/盈亏全不变。 */
   function normalizeLeverage(v,fallback){
-    var n=num(v);
+    var n=(typeof v==="string"&&!/^\s*-?\d+(\.\d+)?\s*$/.test(v))?null:num(v);
     if(n==null)n=num(fallback);
     if(n==null)n=STRATEGY_CONFIG.risk.leverage;
     return Math.min(125,Math.max(1,Math.round(n)));
@@ -1103,6 +1252,10 @@ var DenglongTerminal = (function () {
   }
   function setLeverage(v){
     var led=ledgerLoad();
+    if(typeof document!=="undefined"&&state.started&&!state.isOwner){
+      state.leverageDraft=selectedLeverage(led);
+      return state.leverageDraft; /* 非主标签只读，不保存覆盖主标签账本 */
+    }
     led.settings={leverage:normalizeLeverage(v,selectedLeverage(led))};
     state.leverageDraft=led.settings.leverage;
     return ledgerSave(led).settings.leverage;
@@ -1132,25 +1285,56 @@ var DenglongTerminal = (function () {
       .reduce(function(a,p){return a+positionOccupiedMarginUsdt(p,lev);},0);
   }
   function ledgerLoad(){
-    if(state.ledger)return state.ledger;
-    var raw=null,s=store();
-    try{ if(s)raw=s.getItem(LEDGER_KEY); }catch(e){}
-    try{ state.ledger=cleanLedger(raw?JSON.parse(raw):null); }
-    catch(e){ state.ledger=emptyLedger(); }
-    if(!raw)ledgerSave(state.ledger);
+    var stored=readStoredLedger();
+    if(state.ledger&&stored.raw===state.ledgerRaw)return state.ledger;
+    if(stored.ledger){
+      state.ledger=state.ledger?mergeLedgers(state.ledger,stored.ledger):
+        stored.ledger;
+      state.ledgerRaw=stored.raw;
+      return state.ledger;
+    }
+    if(!state.ledger){
+      state.ledger=emptyLedger();
+      if(!stored.raw)ledgerSave(state.ledger);
+    }
     return state.ledger;
   }
   function ledgerSave(led){
+    var hasRev=!!(led&&Object.prototype.hasOwnProperty.call(led,"_rev"));
+    var stored=readStoredLedger();
     led=cleanLedger(led||ledgerLoad());
+    if(hasRev&&stored.ledger&&(stored.ledger._rev||0)!==(led._rev||0))
+      led=mergeLedgers(led,stored.ledger);
     if(led.positions.length>1000){
       var open=led.positions.filter(function(p){return p.status==="open";});
       var closed=led.positions.filter(function(p){return p.status!=="open";})
         .slice(-Math.max(0,1000-open.length));
       led.positions=open.concat(closed);
     }
+    var cut=Date.now()-30*86400000;
+    Object.keys(led.seen_event_ids).forEach(function(k){
+      if(led.seen_event_ids[k]<cut)delete led.seen_event_ids[k]; });
+    led._rev=Math.max(led._rev||0,stored.ledger?stored.ledger._rev||0:0)+1;
+    led._updated_at=Date.now();
     state.ledger=led;
-    var s=store();
-    try{ if(s)s.setItem(LEDGER_KEY,JSON.stringify(led)); }catch(e){}
+    var s=store(),text=JSON.stringify(led);
+    state.ledgerBytes=text.length;
+    try{
+      if(s)s.setItem(LEDGER_KEY,text);
+      state.ledgerRaw=text; state.ledgerSaveError=null;
+    }catch(e){
+      var slim=slimLedger(led); slim._rev=led._rev; slim._updated_at=led._updated_at;
+      var slimText=JSON.stringify(slim);
+      try{
+        if(s)s.setItem(LEDGER_KEY,slimText);
+        state.ledger=slim; state.ledgerRaw=slimText;
+        state.ledgerBytes=slimText.length;
+        state.ledgerSaveError="账本接近本地存储上限，已自动瘦身保存，请尽快导出备份";
+        return slim;
+      }catch(e2){
+        state.ledgerSaveError="账本保存失败：本地存储已满，新仓已暂停，请先导出备份并清理浏览器空间";
+      }
+    }
     return led;
   }
   function exitParams(pos){ return (pos&&pos.exit_params)||EXIT_V1; }
@@ -1158,6 +1342,7 @@ var DenglongTerminal = (function () {
     ev.symbol=pos.symbol; ev.event_id=pos.event_id;
     if(ev.realized_r_step!=null)ev.pnl_usdt_step=ev.realized_r_step*
       (pos.risk_usdt!=null?pos.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt);
+    if(!Array.isArray(pos.events))pos.events=[];
     pos.events.push(ev); return ev;
   }
   /* ===== 模块：入场记录（滞后/偏离只记录不拦截） ===== */
@@ -1176,9 +1361,13 @@ var DenglongTerminal = (function () {
       entry_lag_ms:lagMs,entry_lag_sec:lagMs==null?null:Math.round(lagMs/100)/10,
       signal_entry_price:sig?sig.entry:null,market_price_at_open:mp,market_price_at:mpAt,
       entry_deviation_pct:devPct,entry_deviation_r:devR};
-    /* 2026-12-24老大拍板取消入场滞后门控：超时/偏离/现价缺失/过期
-     * 一律不挡开仓，滞后与偏离只记录供复盘；无有效信号仍不开。 */
+    gate.data_age_sec=lagMs==null?null:Math.round(lagMs/100)/10;
+    /* 2026-12-24老大拍板取消入场滞后门控：现价偏离/缺失/过期不挡开仓；
+     * V5.7只加数据新鲜度硬门：信号K线本身超过约1个5m周期+60秒宽限
+     * 属陈旧数据不开仓（防断网拿旧K线开仓），不改入场规则。 */
     if(!sig||!sig.pass||lagMs==null)gate.reason="无有效信号";
+    else if(lagMs>360000)gate.reason="信号K线已陈旧（数据过期，不开仓）";
+    else if(lagMs<-60000)gate.reason="信号时间在未来（数据异常，不开仓）";
     else gate.ok=true;
     return gate;
   }
@@ -1195,6 +1384,8 @@ var DenglongTerminal = (function () {
       sig.entry_snapshot.resonance_score=sig.resonance_score!=null?sig.resonance_score:null;
     ensureSnapshotRatings(sig);
     var led=ledgerLoad();
+    if(state.ledgerSaveError&&state.ledgerSaveError.indexOf("保存失败")>=0)
+      return null;
     var eid=eventId(sig.entry_snapshot.symbol,sig.box.box_top,ts);
     var cid=compatEventId(sig.entry_snapshot.symbol,sig.box.box_top,sig.signal_time);
     if(led.seen_event_ids[eid]||led.seen_event_ids[cid]||
@@ -1222,7 +1413,8 @@ var DenglongTerminal = (function () {
       entry_snapshot:Object.assign({},sig.entry_snapshot,{execution:{opened_at:ts,
         entry_lag_sec:gate.entry_lag_sec,signal_entry_price:gate.signal_entry_price,
         market_price_at_open:gate.market_price_at_open,
-        entry_deviation_pct:gate.entry_deviation_pct,entry_deviation_r:gate.entry_deviation_r}}),
+        entry_deviation_pct:gate.entry_deviation_pct,entry_deviation_r:gate.entry_deviation_r,
+        data_age_sec:gate.data_age_sec}}),
       status:"open",stage:0,remaining:1,realized_r:0,protect_price:stop,
       struct_price:struct,struct_below_count:0,
       exit_version:STRATEGY_CONFIG.exit.version,exit_params:clone(STRATEGY_CONFIG.exit),
@@ -1277,24 +1469,28 @@ var DenglongTerminal = (function () {
         reason:"到+"+xp.arm_r+"R保护位抬到入场+"+xp.arm_protect_r+"R"});
     }
   }
-  function takeProfit(pos,high,at){
+  function takeProfit(pos,high,at,fillPx){
     var xp=exitParams(pos);
     if(pos.stage===0&&high>=pos.entry+xp.tp1_r*pos.r){
-      var step1=xp.tp1_portion*xp.tp1_r;
+      var trig1=pos.entry+xp.tp1_r*pos.r;
+      var fill1=fillPx!=null&&fillPx>trig1?fillPx:trig1;
+      var step1=xp.tp1_portion*((fill1-pos.entry)/pos.r);
       pos.realized_r+=step1; pos.remaining=1-xp.tp1_portion; pos.stage=1;
       pos.protect_price=Math.max(protectOf(pos),pos.entry+xp.tp1_protect_r*pos.r);
       pushEvent(pos,{type:"tp1",label:"到"+xp.tp1_r+"R，卖"+Math.round(xp.tp1_portion*100)+"%",
-        at:at,price:pos.entry+xp.tp1_r*pos.r,
+        at:at,price:fill1,
         portion:xp.tp1_portion,realized_r_step:step1,remaining_after:pos.remaining,
         protect_price:pos.protect_price});
     }
     if(pos.stage===1&&high>=pos.entry+xp.tp2_r*pos.r){
-      var step2=xp.tp2_portion*xp.tp2_r;
+      var trig2=pos.entry+xp.tp2_r*pos.r;
+      var fill2=fillPx!=null&&fillPx>trig2?fillPx:trig2;
+      var step2=xp.tp2_portion*((fill2-pos.entry)/pos.r);
       pos.realized_r+=step2; pos.remaining=1-xp.tp1_portion-xp.tp2_portion; pos.stage=2;
       pos.protect_price=Math.max(pos.entry+xp.tail_floor_r*pos.r,pos.highest-xp.trail_r*pos.r);
       pushEvent(pos,{type:"tp2",label:"到"+xp.tp2_r+"R，卖"+Math.round(xp.tp2_portion*100)+
         "%，尾仓追踪启动",at:at,
-        price:pos.entry+xp.tp2_r*pos.r,portion:xp.tp2_portion,realized_r_step:step2,
+        price:fill2,portion:xp.tp2_portion,realized_r_step:step2,
         remaining_after:pos.remaining,protect_price:pos.protect_price});
     }
     if(pos.stage===2)
@@ -1305,7 +1501,7 @@ var DenglongTerminal = (function () {
     if(pos.status!=="open")return;
     var xp=exitParams(pos),at=candle.ct||now,protect=protectOf(pos);
     if(candle.l<=protect){
-      updateExtremes(pos,candle.h,candle.l);
+      updateExtremes(pos,null,candle.l); /* 同根先判保护，整根high不记MFE */
       closePosition(pos,Math.min(protect,candle.o),
         pos.stage===0&&protect<=pos.stop?"止损":"保护位",at,now,lastAdvance);
       return;
@@ -1320,7 +1516,7 @@ var DenglongTerminal = (function () {
       }
     }
     armProtect(pos,candle.h,at);
-    takeProfit(pos,candle.h,at);
+    takeProfit(pos,candle.h,at,candle.o); /* 跳空开盘越过触发价按开盘实际价 */
     var raised=protectOf(pos);
     if(raised>protect&&candle.l<=raised&&pos.status==="open")
       closePosition(pos,raised,"保护位",at,now,lastAdvance);
@@ -1334,14 +1530,16 @@ var DenglongTerminal = (function () {
       return;
     }
     armProtect(pos,price,now);
-    takeProfit(pos,price,now);
+    takeProfit(pos,price,now,price); /* 现价跳空越过触发价按实际价 */
   }
   function advancePosition(pos,tick){
     tick=tick||{};
     var now=typeof tick.now==="number"?tick.now:Date.now();
     var lastAdvance=pos.last_advance_at;
     var candles=closedRows(tick.candles5||[],5*60000,now).filter(function(c){
-      return c.t>=pos.signal_time&&(pos.last_candle_t==null||c.t>pos.last_candle_t); });
+      var floor=Math.max(pos.signal_time||0,pos.opened_at||0);
+      return c.t+5*60000>floor&&(pos.last_candle_t==null||c.t>pos.last_candle_t)&&
+        (c.ct==null||c.ct>=floor-1); });
     candles.forEach(function(c){
       advanceCandle(pos,c,now,lastAdvance);
       pos.last_candle_t=c.t;
@@ -1385,7 +1583,8 @@ var DenglongTerminal = (function () {
       wins:wins,losses:losses,flat:main.length-wins-losses,
       win_rate:main.length?wins/main.length*100:null,
       expectancy_r:main.length?cum/main.length:null,total_r:cum,
-      total_pnl_usdt:main.reduce(function(a,p){return a+(p.pnl_usdt||0);},0),
+      total_pnl_usdt:main.reduce(function(a,p){return a+(p.pnl_usdt!=null?p.pnl_usdt:
+        p.net_r*(p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt));},0),
       pf:grossLoss>0?grossWin/grossLoss:(grossWin>0?Infinity:null),
       max_drawdown_r:maxDd,
       verdict:main.length<STRATEGY_CONFIG.sample.observe_below?
@@ -1497,7 +1696,7 @@ var DenglongTerminal = (function () {
   function baseSym(sym){ return String(sym||"").replace(/USDT$/,""); }
   function marketState(pool,rows){
     pool=pool||[]; rows=rows||{};
-    var chgs=pool.map(function(t){return t.chg24;})
+    var chgs=pool.map(function(t){return liveChg24(t);})
       .filter(function(v){return v!=null&&isFinite(v);});
     var out={total:pool.length,
       up:chgs.filter(function(v){return v>0;}).length,
@@ -1532,7 +1731,7 @@ var DenglongTerminal = (function () {
   function positionSummary(positions,prices){
     positions=positions||[]; prices=prices||{};
     var open=positions.filter(function(p){return p.status==="open";});
-    var floatU=0,floatR=0,hasFloat=false,remainingRiskU=0,hasRisk=false;
+    var floatU=0,floatR=0,hasFloat=false,remainingRiskU=0,hasRisk=false,floatCovered=0;
     var nearestProtect=null,nearestNext=null;
     var stages={unbatched:0,armed:0,tp1:0,tail:0};
     open.forEach(function(p){
@@ -1544,7 +1743,7 @@ var DenglongTerminal = (function () {
       else stages.unbatched++;
       if(price==null||!isFinite(price))return;
       var f=floatPnl(p,price);
-      if(f){ floatU+=f.usdt; floatR+=f.r; hasFloat=true; }
+      if(f){ floatU+=f.usdt; floatR+=f.r; hasFloat=true; floatCovered++; }
       var distR=(price-protectOf(p))/p.r;
       if(!nearestProtect||distR<nearestProtect.dist_r)
         nearestProtect={symbol:p.symbol,dist_r:distR,protect_price:protectOf(p),
@@ -1563,7 +1762,9 @@ var DenglongTerminal = (function () {
       }
     });
     return {open:open.length,float_usdt:hasFloat?floatU:null,
-      float_r:hasFloat?floatR:null,nearest_protect:nearestProtect,
+      float_r:hasFloat?floatR:null,float_covered:floatCovered,
+      float_partial:hasFloat&&floatCovered<open.length,
+      nearest_protect:nearestProtect,
       nearest_next:nearestNext,remaining_risk_usdt:hasRisk?remainingRiskU:null,
       stages:stages};
   }
@@ -1842,9 +2043,12 @@ var DenglongTerminal = (function () {
       resonance_score:resScore,guanshi_stars:guanshiStars(resScore),
       combined_score:combined,combined_stars:combinedStars(combined)};
   }
-  function btc1hPct(){
+  function btc1hPct(now){
     var m=state.majors?state.majors.BTCUSDT:null;
-    return m&&m.chg_1h_pct!=null?m.chg_1h_pct:null;
+    var ts=typeof now==="number"?now:Date.now();
+    if(!m||m.chg_1h_pct==null)return null;
+    if(m.candle_at!=null&&ts-(m.candle_at+15*60000)>20*60000)return null;
+    return m.chg_1h_pct;
   }
   function ratingFor(t,r){
     if(r&&r.rating)return r.rating;
@@ -1892,10 +2096,10 @@ var DenglongTerminal = (function () {
   function combinedStarHtml(rating){
     if(!rating||rating.combined_stars==null)
       return "综合星暂无"+(rating&&rating.resonance_score!=null?
-        "·共振"+rating.resonance_score+"分":"");
+        "·共振"+esc(rating.resonance_score)+"分":"");
     return '<span class="stars">'+starsText(rating.combined_stars)+'</span>'+
-      rating.combined_stars+'星 <small>信心'+rating.confidence_score+
-      '分·共振'+(rating.resonance_score==null?"—":rating.resonance_score)+'分</small>';
+      esc(rating.combined_stars)+'星 <small>信心'+esc(rating.confidence_score)+
+      '分·共振'+esc(rating.resonance_score==null?"—":rating.resonance_score)+'分</small>';
   }
   function displayStatusLabel(label){
     return label==="可以进场"?"做多":label;
@@ -2277,13 +2481,22 @@ var DenglongTerminal = (function () {
   }
 
   /* ---- 取数与扫描：只用币安合约公开接口 ---- */
-  function noteRateLimit(){
-    state.backoffStreak=Math.min(state.backoffStreak+1,4);
-    var sec=Math.min(300,60*Math.pow(2,state.backoffStreak-1));
-    state.backoffUntil=Date.now()+sec*1000;
-    state.conn="被币安限流，冷却中";
+  function noteBackoff(kind,retryAfterSec){
+    var now=Date.now();
+    if(now<state.backoffUntil&&state.backoffKind===kind)
+      return Math.ceil((state.backoffUntil-now)/1000); /* 并行失败只记一次 */
+    state.backoffStreak=Math.min(state.backoffStreak+1,5);
+    var base=kind==="rate"?60:kind==="region"?300:15;
+    var sec=Math.min(kind==="rate"?900:600,
+      base*Math.pow(2,state.backoffStreak-1));
+    if(retryAfterSec!=null&&isFinite(retryAfterSec))
+      sec=Math.max(sec,Math.min(3600,retryAfterSec));
+    state.backoffUntil=now+sec*1000; state.backoffKind=kind;
+    state.conn=kind==="rate"?"被币安限流，冷却中":
+      kind==="region"?"地区限制（451），暂停请求":"接口异常，退避中";
     return sec;
   }
+  function noteRateLimit(retryAfterSec){ return noteBackoff("rate",retryAfterSec); }
   function fetchJson(url){
     var doFetch=fetchImpl||(typeof fetch!=="undefined"?fetch:null);
     if(!doFetch)return Promise.reject(new Error("no fetch available"));
@@ -2292,11 +2505,19 @@ var DenglongTerminal = (function () {
     return doFetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
       if(timer)clearTimeout(timer);
       if(!r.ok){
-        if(r.status===418||r.status===429)noteRateLimit();
+        var ra=null;
+        try{ var h=r.headers&&r.headers.get?r.headers.get("Retry-After"):null;
+          if(h!=null)ra=isFinite(Number(h))?Number(h):
+            Math.max(0,(Date.parse(h)-Date.now())/1000); }catch(e){}
+        if(r.status===418||r.status===429)noteBackoff("rate",ra);
+        else if(r.status===451)noteBackoff("region",ra);
+        else if(r.status>=500)noteBackoff("server",ra);
         throw new Error("HTTP "+r.status+" "+url.split("?")[0]);
       }
       return r.json();
-    },function(e){ if(timer)clearTimeout(timer); throw e; });
+    },function(e){ if(timer)clearTimeout(timer);
+      if(!(e&&/HTTP /.test(e.message||"")))noteBackoff("network");
+      throw e; });
   }
   function classification(now){
     now=now||Date.now();
@@ -2316,7 +2537,8 @@ var DenglongTerminal = (function () {
     return fetchJson(FAPI+"/fapi/v1/exchangeInfo").then(function(raw){
       var map={};
       (raw.symbols||[]).forEach(function(x){
-        map[x.symbol]={contractType:x.contractType,underlyingType:x.underlyingType}; });
+        map[x.symbol]={contractType:x.contractType,underlyingType:x.underlyingType,
+          status:x.status||null}; });
       state.classCache={at:now,map:map}; state.classOk=true;
       try{ if(s)s.setItem(CLASS_KEY,JSON.stringify(state.classCache)); }catch(e){}
       return map;
@@ -2335,7 +2557,13 @@ var DenglongTerminal = (function () {
       "&interval="+interval+"&limit="+limit).then(function(rows){
         state.klineCache[key]={rows:rows,fetchedAt:Date.now()};
         return rows;
-      }).catch(function(){ return c?c.rows:null; });
+      }).catch(function(){
+        if(!c)return null;
+        var closed=closedRows(c.rows,step,now||Date.now());
+        var lastCt=closed.length?(closed[closed.length-1].ct||
+          closed[closed.length-1].t+step-1):0;
+        var maxAge=interval==="1d"?2*86400000:2*step+60000;
+        return (now||Date.now())-lastCt<=maxAge?c.rows:null; });
   }
   function oiSnapshot(symbol){
     return fetchJson(FAPI+"/futures/data/openInterestHist?symbol="+
@@ -2352,7 +2580,9 @@ var DenglongTerminal = (function () {
     function worker(){
       var item=queue.shift(); if(item==null)return Promise.resolve();
       if(Date.now()<state.backoffUntil)return Promise.resolve();
-      return fn(item).then(function(r){ results.push(r); return worker(); });
+      return Promise.resolve().then(function(){return fn(item);})
+        .then(function(r){ results.push(r); return worker(); },
+          function(){ return worker(); });
     }
     var workers=[];
     for(var i=0;i<Math.min(concurrency,items.length);i++)workers.push(worker());
@@ -2426,7 +2656,8 @@ var DenglongTerminal = (function () {
           return null;
         });
     })).then(function(done){
-      if(done.some(Boolean)){ state.majorsAt=now; state.majorsErr=null; }
+      if(done.some(Boolean))state.majorsAt=now;
+      if(done.every(Boolean))state.majorsErr=null;
       state.majorsInflight=null;
       return state.majors;
     });
@@ -2472,7 +2703,7 @@ var DenglongTerminal = (function () {
       '15m净流入=主动净买代理（2×主动买入额−成交额，最近已收盘15m，60秒缓存）；'+
       'BTC/ETH 不进149信号池；左右滑动看五币'+
       (state.majorsAt?" · 更新 "+fmtTime(state.majorsAt).slice(11):"")+
-      (state.majorsErr?" · "+esc(state.majorsErr)+"，显示上次值":"")+'。</div></section>';
+      (state.majorsErr?" · "+esc(state.majorsErr)+"，失败币显示上次值并已标注":"")+'。</div></section>';
   }
   /* V3.8 实时涨跌：币安 priceChangePercent=(lastPrice-openPrice)/openPrice，
      openPrice 为滚动24h窗口起点价。用30秒扫描存下的 openPrice + 5秒实时价
@@ -2492,7 +2723,10 @@ var DenglongTerminal = (function () {
           chg24:num(t.priceChangePercent),openPrice:num(t.openPrice),
           quoteVol:num(t.quoteVolume)}; });
       state.tickers=map; state.tickersAt=Date.now();
-      Object.keys(map).forEach(function(k){ state.prices[k]=map[k].price; });
+      state.prices={}; state.priceAt={};
+      Object.keys(map).forEach(function(k){
+        if(map[k].price!=null){ state.prices[k]=map[k].price;
+          state.priceAt[k]=state.tickersAt; } });
       state.pricesAt=state.tickersAt; state.conn="已连接"; state.err=null;
       return map;
     });
@@ -2519,6 +2753,27 @@ var DenglongTerminal = (function () {
     return {label:"箱体中",cls:"box",
       why:"距箱顶"+(dist==null?"—":dist.toFixed(2)+"%"),dist:dist};
   }
+  function advanceOpenPositions(now){
+    var led=ledgerLoad(),openSyms={};
+    led.positions.forEach(function(p){
+      if(p.status==="open")openSyms[p.symbol]=1; });
+    return runWorkers(Object.keys(openSyms),6,function(sym){
+      return klines(sym,"5m",60,now).then(function(rows){
+        var freshPrice=state.priceAt[sym]!=null&&now-state.priceAt[sym]<=120000?
+          state.prices[sym]:null;
+        led.positions.filter(function(p){return p.symbol===sym&&p.status==="open";})
+          .forEach(function(p){
+            advancePosition(p,{candles5:rows||[],price:freshPrice,now:now});
+          });
+      }).catch(function(){
+        var freshPrice=state.priceAt[sym]!=null&&now-state.priceAt[sym]<=120000?
+          state.prices[sym]:null;
+        if(freshPrice!=null)led.positions
+          .filter(function(p){return p.symbol===sym&&p.status==="open";})
+          .forEach(function(p){ advancePosition(p,{price:freshPrice,now:now}); });
+      });
+    }).then(function(){ led.last_advance_at=now; ledgerSave(led); return led; });
+  }
   function scan(nowOverride){
     if(state.inflight)return state.inflight;
     if(!state.isOwner&&typeof document!=="undefined"){
@@ -2536,10 +2791,21 @@ var DenglongTerminal = (function () {
         var pool=selectPool(tickers,cls);
         if(!pool){
           state.classOk=false;
-          state.scanStatus="分类拿不到，本轮不发新信号"; state.pool=[];
-          return null;
+          state.scanStatus="分类拿不到，本轮不发新信号（持仓出场照常推进）";
+          state.pool=[];
+          return advanceOpenPositions(now).then(function(){ return null; });
         }
         state.pool=pool;
+        var keepRows={}; pool.forEach(function(t){keepRows[t.symbol]=1;});
+        Object.keys(state.rows).forEach(function(k){
+          if(!keepRows[k])delete state.rows[k]; });
+        var keepK=Object.assign({},keepRows);
+        MAJOR_SYMBOLS.forEach(function(x){keepK[x]=1;});
+        ledgerLoad().positions.forEach(function(p){
+          if(p.status==="open")keepK[p.symbol]=1; });
+        if(state.detail)keepK[state.detail]=1;
+        Object.keys(state.klineCache).forEach(function(k){
+          if(!keepK[k.split("|")[0]])delete state.klineCache[k]; });
         preloadIcons(pool); /* 149币池图标后台分批预加载，不阻塞扫描 */
         return runWorkers(pool,6,function(t){
           return Promise.all([klines(t.symbol,"15m",60,now),klines(t.symbol,"1d",90,now)])
@@ -2601,6 +2867,7 @@ var DenglongTerminal = (function () {
                 sig.entry_snapshot.oi=oi.oi;
                 sig.entry_snapshot.oi_change_30m_pct=oi.oi_change_30m_pct;
                 sig.entry_snapshot.oi_change_1h_pct=oi.oi_change_1h_pct;
+                if(typeof document!=="undefined"&&!lockAcquire())return null;
                 var live=state.tickers?state.tickers[x.ticker.symbol]:null;
                 var opened=openSignal(sig,Date.now(),{
                   marketPrice:live?live.price:x.ticker.price,
@@ -2609,18 +2876,7 @@ var DenglongTerminal = (function () {
               });
             });
           }).then(function(opened){
-            var led=ledgerLoad(),openSyms={};
-            led.positions.forEach(function(p){
-              if(p.status==="open")openSyms[p.symbol]=1; });
-            return runWorkers(Object.keys(openSyms),6,function(sym){
-              return klines(sym,"5m",60,now).then(function(rows){
-                led.positions.filter(function(p){return p.symbol===sym;})
-                  .forEach(function(p){
-                    advancePosition(p,{candles5:rows||[],
-                      price:state.prices[sym]!=null?state.prices[sym]:null,now:now});
-                  });
-              });
-            }).then(function(){
+            return advanceOpenPositions(now).then(function(led){
               var anom=anomalyAlerts({positions:led.positions,now:now});
               recordAnomalyEvents(anom.pump.concat(anom.dump),now,led);
               updateAnomalyOutcomes(led,state.prices,now);
@@ -2656,8 +2912,11 @@ var DenglongTerminal = (function () {
     if(state.priceInflight||!state.isOwner)return Promise.resolve(null);
     if(Date.now()<state.backoffUntil)return Promise.resolve(null);
     state.priceInflight=fetchJson(FAPI+"/fapi/v1/ticker/price").then(function(raw){
-      (raw||[]).forEach(function(t){ state.prices[t.symbol]=num(t.price); });
-      state.pricesAt=Date.now();
+      var next={},nextAt={},at=Date.now();
+      (raw||[]).forEach(function(t){ var v=num(t.price);
+        if(v!=null&&v>0){ next[t.symbol]=v; nextAt[t.symbol]=at; } });
+      state.prices=next; state.priceAt=nextAt;
+      state.pricesAt=at;
       var led=ledgerLoad(),changed=false;
       led.positions.forEach(function(p){
         if(p.status==="open"&&state.prices[p.symbol]!=null){
@@ -2680,9 +2939,16 @@ var DenglongTerminal = (function () {
     if(!state.lockId)state.lockId="tab-"+now+"-"+Math.random().toString(36).slice(2,9);
     var cur=null;
     try{ cur=JSON.parse(s.getItem(LOCK_KEY)||"null"); }catch(e){}
-    if(!cur||cur.id===state.lockId||now-cur.at>8000){
-      try{ s.setItem(LOCK_KEY,JSON.stringify({id:state.lockId,at:now})); }catch(e){}
-      state.isOwner=true;
+    var curValid=cur&&typeof cur.id==="string"&&isFinite(cur.at);
+    if(!curValid||cur.id===state.lockId||now-cur.at>8000){
+      var seq=(curValid&&isFinite(cur.seq)?cur.seq:0)+
+        (curValid&&cur.id===state.lockId?0:1);
+      try{ s.setItem(LOCK_KEY,JSON.stringify({id:state.lockId,at:now,seq:seq})); }
+      catch(e){}
+      var back=null;
+      try{ back=JSON.parse(s.getItem(LOCK_KEY)||"null"); }catch(e){}
+      state.isOwner=!!(back&&back.id===state.lockId&&back.seq===seq);
+      if(state.isOwner)state.lockSeq=seq;
     }else state.isOwner=false;
     return state.isOwner;
   }
@@ -2702,7 +2968,10 @@ var DenglongTerminal = (function () {
     return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+
       p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
   }
-  function csvCell(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
+  function csvCell(v){
+    var t=String(v==null?"":v);
+    if(/^[=+\-@\t\r]/.test(t))t="'"+t;
+    return '"'+t.replace(/"/g,'""')+'"'; }
   function exportCsv(){
     var head=["event_id","symbol","account","ledger","signal_time","opened_at","entry",
       "signal_entry_price","market_price_at_open","entry_lag_sec","entry_deviation_pct",
@@ -2714,7 +2983,7 @@ var DenglongTerminal = (function () {
       "strategy_params_snapshot_json","entry_snapshot_json"];
     var rows=[head.map(csvCell).join(",")];
     ledgerLoad().positions.slice()
-      .sort(function(a,b){return a.signal_time-b.signal_time;}).forEach(function(p){
+      .sort(function(a,b){return (a.signal_time||0)-(b.signal_time||0);}).forEach(function(p){
         rows.push([p.event_id,p.symbol,ACCOUNT_NAME,LEDGER_NAME,fmtTime(p.signal_time),
           fmtTime(p.opened_at),p.entry,p.signal_entry_price,p.market_price_at_open,
           p.entry_lag_sec,p.entry_deviation_pct,p.entry_deviation_r,p.stop,p.r,p.risk_pct,
@@ -2749,6 +3018,9 @@ var DenglongTerminal = (function () {
       changelog:clone(STRATEGY_CONFIG.changelog),stats:stats(),
       settings:clone(ledgerLoad().settings||{leverage:selectedLeverage()}),
       positions:ledgerLoad().positions,ledger_entries:ledgerEntries(),
+      seen_event_ids:ledgerLoad().seen_event_ids||{},
+      last_signal:ledgerLoad().last_signal||{},
+      anomaly_active:ledgerLoad().anomaly_active||{},
       anomaly_events:ledgerLoad().anomaly_events||[]},null,2);
   }
   function download(kind){
@@ -2812,7 +3084,7 @@ var DenglongTerminal = (function () {
       kpi("胜率",st.win_rate==null?"—":st.win_rate.toFixed(1)+"%",
         st.closed?"分母 "+st.closed+" 笔":"暂无已平")+
       kpi("期望",st.expectancy_r==null?"—":fmtR(st.expectancy_r)+"/笔",st.verdict)+
-      kpi("总盈亏",fmtU(st.total_pnl_usdt),fmtR(st.total_r),cls(st.total_pnl_usdt))+
+      kpi("主统计已平盈亏",st.closed?fmtU(st.total_pnl_usdt):"—",fmtR(st.total_r),cls(st.total_pnl_usdt))+
       kpi("PF（赚÷亏）",pf,"只算主统计")+
       kpi("最大回撤",st.max_drawdown_r.toFixed(2)+"R","按已平顺序")+
       '</div><div class="note">单笔风险 '+STRATEGY_CONFIG.risk.risk_usdt+'U · 保证金口径 '+
@@ -2968,7 +3240,7 @@ var DenglongTerminal = (function () {
     "1000BONK":"BONK","1000SATS":"SATS","1000LUNC":"LUNC","1000XEC":"XEC",
     "1000RATS":"RATS","1000CAT":"CAT","1000CHEEMS":"CHEEMS","1000WHY":"WHY"};
   var iconCache={};      /* base -> 成功源 url */
-  var iconFailed={};     /* base -> true（双源都失败，字母头像） */
+  var iconFailed={};     /* base -> 失败时间（双源都失败，字母头像，10分钟后可重试） */
   var iconQueue=[];      /* 待预加载 base 队列 */
   var iconQueued={};     /* base -> true（已在队列/加载中，去重） */
   var iconPool={};       /* base -> true（149币池口径，进度分母） */
@@ -3041,7 +3313,7 @@ var DenglongTerminal = (function () {
         img.onerror=function(){
           step++;
           if(step<urls.length){ img.src=urls[step]; return; }
-          iconFailed[base]=true;
+          iconFailed[base]=Date.now();
           iconInflight--; delete iconQueued[base];
           refreshIconProgress(); pumpIconQueue();
         };
@@ -3057,6 +3329,7 @@ var DenglongTerminal = (function () {
       var b=iconBase(sym);
       if(!b||!/^[A-Z0-9]+$/.test(b))return;
       if(!priority)iconPool[b]=true; /* 币池口径记分母 */
+      if(iconFailed[b]&&Date.now()-iconFailed[b]>600000)delete iconFailed[b];
       if(!ICON_EMBED[b]&&!iconCache[b]&&!iconFailed[b]&&
          !iconQueued[b]&&bases.indexOf(b)<0)bases.push(b);
     });
@@ -3082,22 +3355,24 @@ var DenglongTerminal = (function () {
       "#8a6d1d","#31517d","#7a3b2e","#276749","#5b4a8a","#96551f"];
     var h=0; for(var i=0;i<b.length;i++)h=(h*31+b.charCodeAt(i))>>>0;
     var ib=iconBase(sym),urls=iconUrls(sym);
-    var src=ICON_EMBED[ib]||iconCache[ib]||(urls.length?urls[0]:null);
-    var fallback=(!ICON_EMBED[ib]&&!iconCache[ib]&&urls.length>1)?urls[1]:null;
-    var img=(src&&!iconFailed[ib])?
+    var src=ICON_EMBED[ib]||iconCache[ib]||null;
+    if(!src&&urls.length&&(!iconFailed[ib]||
+       Date.now()-iconFailed[ib]>600000)){
+      if(iconFailed[ib])delete iconFailed[ib];
+      if(!iconQueued[ib]){ iconQueued[ib]=true; iconQueue.push(ib);
+        pumpIconQueue(); }
+    }
+    var img=src?
       '<img class="coinicon" data-icon-base="'+esc(ib)+'" src="'+
-      esc(src)+'" alt="" loading="lazy" decoding="async" '+
-      (fallback?'data-fallback="'+esc(fallback)+'" ':"")+
-      'onerror="var f=this.getAttribute(\'data-fallback\');'+
-      'if(f){this.removeAttribute(\'data-fallback\');this.src=f;}'+
-      'else{this.remove();}" onload="this.style.display=\'\'">':"";
+      esc(src)+'" alt="" decoding="async" '+
+      'onerror="this.remove()" onload="this.style.display=\'\'">':"";
     return '<span class="avatar'+(small?" sm":"")+'" style="background:'+
       palette[h%palette.length]+'">'+esc(b.charAt(0)||"?")+img+'</span>';
   }
   /* V5.0 仓位详情口径（全按登龙，不借参考站算法）：
    * 初始数量 Q=单笔风险U÷R，持仓量=Q×剩余比例；
    * 仓位价值=剩余持仓量×标记价格（无行情按开仓价估算并标注）；
-   * 保证金=仓位价值÷所选杠杆；ROE=浮盈÷保证金。
+   * 保证金=初始仓位价值÷所选杠杆；ROE=浮盈÷初始保证金。
    * 浮盈含已分批实现与往返成本，沿用 floatPnl 原口径。 */
   function fmtQty(v){
     if(v==null||!isFinite(v))return "—";
@@ -3122,12 +3397,15 @@ var DenglongTerminal = (function () {
     var mark=price!=null&&isFinite(price)?price:null;
     var valuePrice=mark!=null?mark:(p&&isFinite(p.entry)?p.entry:null);
     var notional=remainingQty!=null&&valuePrice!=null?remainingQty*valuePrice:null;
-    var margin=notional!=null?notional/lev:null;
+    var initialNotional=initialQty!=null&&p&&isFinite(p.entry)?
+      initialQty*p.entry:null;
+    var margin=initialNotional!=null?initialNotional/lev:null;
     var f=p?floatPnl(p,mark):null;
     return {leverage:lev,risk_usdt:riskU,initial_qty:initialQty,
       remaining_qty:remainingQty,remaining:remaining,mark_price:mark,
       value_price:valuePrice,value_price_is_entry:mark==null&&valuePrice!=null,
-      notional_usdt:notional,margin_usdt:margin,float:f,
+      notional_usdt:notional,initial_notional_usdt:initialNotional,
+      margin_usdt:margin,float:f,
       roe_pct:f&&margin!=null&&margin>0?f.usdt/margin*100:null,
       protect_price:p?protectOf(p):null,locked:p?dealLocked(p):false};
   }
@@ -3164,7 +3442,7 @@ var DenglongTerminal = (function () {
       posDetailField("持仓量",fmtQty(m.remaining_qty),
         "剩余"+(p.remaining*100).toFixed(0)+"% · 初始数量"+fmtQty(m.initial_qty))+
       posDetailField("保证金",fmtMoneyU(m.margin_usdt),
-        "占用保证金=仓位价值÷"+m.leverage+"x")+
+        "初始保证金=初始仓位价值÷"+m.leverage+"x")+
       posDetailField("开仓均价",fmtPx(p.entry),"开仓价 · 信号5m收盘价")+
       posDetailField("标记价格",fmtPx(price),
         price==null?"现价暂无，等行情":"现价 · 涨跌"+fmtPct(pnlRate))+
@@ -3183,9 +3461,9 @@ var DenglongTerminal = (function () {
       '<div class="pd-stop-note">'+esc(stage)+' · 下一阶 '+esc(nextTrigger(p))+
       '。止损/保护按登龙三阶规则自动走，只展示不手动设置；'+
       '改出场规则需老大拍板。</div></div>'+
-      '<div class="pd-caliber">口径：持仓量=单笔风险'+m.risk_usdt+
+      '<div class="pd-caliber">口径：持仓量=单笔风险'+esc(m.risk_usdt)+
       'U÷R×剩余比例；仓位价值=剩余持仓量×标记价格；'+
-      '保证金=仓位价值÷所选杠杆；ROE=浮盈÷保证金。'+
+      '保证金=初始仓位价值÷所选杠杆（与占用保证金同口径）；ROE=浮盈÷初始保证金。'+
       '浮盈含已分批实现并扣往返成本'+
       (f?'（'+fmtR(f.r)+'）':"")+'。</div>'+
       '<div class="grid">'+
@@ -3199,12 +3477,12 @@ var DenglongTerminal = (function () {
       cell("所属策略",STRATEGY_CONFIG.strategy_name+" "+(p.strategy_version||STRATEGY_CONFIG.version))+
       cell("箱顶 / 箱底",fmtPx(p.box_top)+" / "+fmtPx(p.box_bottom))+
       '</div><div class="basis">开仓依据：低位箱体贴箱顶，距箱顶 '+
-      (snap.dist_to_box_top_pct==null?"—":snap.dist_to_box_top_pct.toFixed(2)+"%")+
-      ' · 箱长 '+(p.box_len||"—")+'根 · 币池排名 '+(p.pool_rank||"—")+
+      (isFinite(snap.dist_to_box_top_pct)?Number(snap.dist_to_box_top_pct).toFixed(2)+"%":"—")+
+      ' · 箱长 '+esc(p.box_len||"—")+'根 · 币池排名 '+esc(p.pool_rank||"—")+
       ' · 入场时24h '+fmtPct(snap.change_pct_24h)+
       ' · 买入8条全过触发直接进场</div>'+
       '<div class="meta">event '+esc(p.event_id)+
-      (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+
+      (p.gap_recovered?' · 中断补判 '+esc(p.gap_sec)+'秒（单列）':"")+
       ' · 点仓位卡展开此详情卡</div></div>';
   }
   function cell(k,v){
@@ -3296,14 +3574,14 @@ var DenglongTerminal = (function () {
     var snap=p.entry_snapshot||{};
     var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
     var stage=slotStageLabel(p);
-    var stars=snap.combined_stars!=null?
-      starsText(snap.combined_stars)+" "+snap.combined_stars+"星":"暂无";
-    var starsSub=snap.combined_stars!=null?
-      "信心"+(snap.confidence_score==null?"—":snap.confidence_score)+
-      "分 · 共振"+(snap.resonance_score==null?"—":snap.resonance_score)+
+    var starN=cleanStar(snap.combined_stars);
+    var stars=starN!=null?starsText(starN)+" "+starN+"星":"暂无";
+    var starsSub=starN!=null?
+      "信心"+(isFinite(snap.confidence_score)?snap.confidence_score:"—")+
+      "分 · 共振"+(isFinite(snap.resonance_score)?snap.resonance_score:"—")+
       "分 · 只观察不拦单":"综合星暂无记录 · 只观察不拦单";
     var basis="低位箱体贴箱顶，距箱顶 "+
-      (snap.dist_to_box_top_pct==null?"—":snap.dist_to_box_top_pct.toFixed(2)+"%")+
+      (isFinite(snap.dist_to_box_top_pct)?Number(snap.dist_to_box_top_pct).toFixed(2)+"%":"—")+
       " · 箱长 "+(p.box_len||"—")+"根 · 币池排名 "+(p.pool_rank||"—")+
       " · 入场时24h "+fmtPct(snap.change_pct_24h)+" · 买入8条全过触发直接进场";
     return '<div class="pos possimcard" data-sym="'+esc(p.symbol)+
@@ -3336,7 +3614,7 @@ var DenglongTerminal = (function () {
         "剩余"+(p.remaining==null?"—":(p.remaining*100).toFixed(0)+"%")+
         " · 初始数量"+fmtQty(m.initial_qty))+
       pscField("保证金",fmtMoneyU(m.margin_usdt),
-        "占用保证金=仓位价值÷"+m.leverage+"x")+
+        "初始保证金=初始仓位价值÷"+m.leverage+"x")+
       pscField("仓位价值",fmtMoneyU(m.notional_usdt),
         m.value_price_is_entry?"无行情按开仓价估算":"剩余持仓量×标记价格")+
       pscField("开仓时间",fmtTime(p.opened_at)||"—","")+
@@ -3345,7 +3623,7 @@ var DenglongTerminal = (function () {
       pscField("入场依据",basis,"",true)+
       '</div>'+posTimelineHtml(p)+
       '<div class="meta">点仓位卡看详情 · event '+esc(p.event_id)+
-      (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+'</div></div>';
+      (p.gap_recovered?' · 中断补判 '+esc(p.gap_sec)+'秒（单列）':"")+'</div></div>';
   }
   function posSlotHtml(p,idx){ return posSimCardHtml(p,idx); }
   function emptySlotHtml(idx,text){
@@ -3362,7 +3640,8 @@ var DenglongTerminal = (function () {
     var slots;
     if(open.length){
       slots='<div class="poscardlist" data-pos-cards>'+
-        open.map(posSimCardHtml).join("")+
+        open.slice(0,100).map(posSimCardHtml).join("")+
+        (open.length>100?'<div class="note">只显示最近100仓，共'+open.length+'仓</div>':"")+
         emptySlotHtml(open.length,"空仓位 · 等待信号开单")
           .replace('class="slot empty-slot"',
             'class="slot empty-slot posempty-wide"')+'</div>';
@@ -3393,10 +3672,10 @@ var DenglongTerminal = (function () {
   /* ===== V4.3 持仓页账户卡（照参考图格式，数据全用模拟账本真实值）===== */
   function equitySeries(positions){
     var list=(positions||ledgerLoad().positions)
-      .filter(function(p){return p.status==="closed"&&p.pnl_usdt!=null;})
+      .filter(function(p){return p.status==="closed"&&pnlOf(p)!=null;})
       .sort(function(a,b){return (a.closed_at||0)-(b.closed_at||0);});
     var cum=0,out=[{at:null,cum_usdt:0}];
-    list.forEach(function(p){ cum+=p.pnl_usdt;
+    list.forEach(function(p){ cum+=pnlOf(p);
       out.push({at:p.closed_at||null,cum_usdt:cum}); });
     return out;
   }
@@ -3457,8 +3736,10 @@ var DenglongTerminal = (function () {
       '<div class="posacct-main"><div><div class="posacct-title">资产概览 · 模拟账户总盈亏</div>'+
       '<div class="posacct-big '+cls(ak.total_pnl_usdt)+'">≈ '+fmtU(ak.total_pnl_usdt)+
       '</div><span class="posacct-pill '+pillCls+'">今日 '+
-      fmtU(ak.today_pnl_usdt)+'</span>'+
-      (ak.has_float?"":' <span class="mut" style="font-size:11px">浮动等行情</span>')+
+      (ak.today_pnl_usdt==null?"—":fmtU(ak.today_pnl_usdt))+'</span>'+
+      (ak.has_float?(ak.float_partial?' <span class="mut" style="font-size:11px">浮动覆盖 '+
+        ak.float_covered+'/'+ak.open+'仓</span>':""):
+        ' <span class="mut" style="font-size:11px">浮动等行情</span>')+
       '</div><div class="posacct-curve"><canvas id="eqcurve" class="eqcurve" '+
       'width="118" height="72"></canvas><div class="eqnote">'+
       (closedN?"已平累计盈亏 · "+closedN+" 笔":"暂无已平仓")+'</div></div></div>'+
@@ -3470,8 +3751,8 @@ var DenglongTerminal = (function () {
       '<span><span class="k">胜率 · 已平仓</span><span class="v">'+
       (st.win_rate==null?"—":st.win_rate.toFixed(1)+"%")+
       ' <small>· '+st.closed+' 笔已平仓</small></span></span>'+
-      '</div><div class="note">总盈亏=全部已平实现+当前浮动；胜率按主统计口径'+
-      '（中断补判单列不计）；曲线为全部已平按平仓顺序的累计盈亏。'+
+      '</div><div class="note">总盈亏=全部已平实现+当前浮动；今日=今日平仓实现+今日新仓浮动；'+
+      '胜率按主统计口径（中断补判单列不计）；曲线为全部已平按平仓顺序的累计盈亏。'+
       '模拟账本真实值，不编造权益/余额。</div></section>';
   }
   function drawerHeadHtml(key,title,extra){
@@ -3605,7 +3886,7 @@ var DenglongTerminal = (function () {
       offCell("开单强度")+offCell("最多持仓数")+
       tpCell("止损模式","结构失效+保护阶梯")+
       tpCell("初始止损","箱底×"+STRATEGY_CONFIG.entry.stop_box_ratio)+
-      offCell("早入场15m")+offCell("防买高位24h")+
+      offCell("早入场15m")+tpCell("防买高位24h","已生效 ≥15%不开")+
       offCell("单日亏损上限")+offCell("放量启动门槛")+
       offCell("单币盈利暂停")+offCell("亏损自动平仓")+
       tpCell("单笔风险",R.risk_usdt+"U")+
@@ -3634,7 +3915,7 @@ var DenglongTerminal = (function () {
   function closedHtml(){
     var closed=ledgerLoad().positions.filter(function(p){return p.status==="closed";})
       .sort(function(a,b){return (b.closed_at||0)-(a.closed_at||0);});
-    var rows=closed.map(function(p){
+    var rows=closed.slice(0,100).map(function(p){
       return '<div class="pos"><div class="head"><span><span class="sym">'+
         esc(p.symbol.replace(/USDT$/,""))+'</span> <span class="tag">'+
         esc(p.close_reason||"已平")+'</span>'+(p.gap_recovered?' <span class="tag">中断补判</span>':"")+
@@ -3649,12 +3930,15 @@ var DenglongTerminal = (function () {
         esc(p.event_id)+'</div></div>';
     }).join("");
     return '<section class="card"><h2>登龙三阶已平 · '+closed.length+' 笔</h2>'+
-      (closed.length?rows:'<div class="empty">暂无已平</div>')+'</section>';
+      (closed.length?rows+(closed.length>100?'<div class="note">只显示最近100笔，共'+
+        closed.length+'笔，完整账本请导出</div>':""):
+        '<div class="empty">暂无已平</div>')+'</section>';
   }
   /* 成交记录四列（V4.9，老大发图）：币种(金色)｜开仓→平仓价｜盈亏U｜原因。
    * 已平真实开/平价+扣费净盈亏；持仓中开仓价→持仓中+浮盈+阶段原因；
    * 达到1.2R以上标橙色「已锁利」。记账明细流水与导出保留下方子区。 */
   function dealLocked(p){
+    if(p.status==="closed"&&pnlOf(p)!=null&&pnlOf(p)<0)return false;
     var xp=exitParams(p),arm=xp.arm_r!=null?xp.arm_r:1.2;
     if(p.stage>=1)return true;
     if(p.mfe_r!=null&&isFinite(p.mfe_r)&&p.mfe_r>=arm)return true;
@@ -3698,8 +3982,9 @@ var DenglongTerminal = (function () {
     var entries=ledgerEntries(positions);
     var deals=positions.slice().sort(function(a,b){
       return ((b.closed_at||b.opened_at||0)-(a.closed_at||a.opened_at||0)); });
-    var dealRows=deals.map(function(p){return dealRowHtml(p,prices);}).join("");
-    var rows=entries.map(function(e){
+    var dealRows=state.drawerEntries?
+      deals.slice(0,100).map(function(p){return dealRowHtml(p,prices);}).join(""):"";
+    var rows=state.drawerEntries?entries.slice(0,200).map(function(e){
       return '<div class="prow"><span>'+esc(fmtTime(e.at))+' <span class="sym">'+
         esc(baseSym(e.symbol))+'</span> '+esc(e.label)+
         '<span class="why">event '+esc(e.event_id)+' · 卖出 '+
@@ -3708,7 +3993,7 @@ var DenglongTerminal = (function () {
         '</span></span><span class="pv">'+fmtPx(e.price)+'<br><span class="'+
         cls(e.realized_r_step)+'">'+(e.realized_r_step==null?"—":fmtR(e.realized_r_step))+
         ' / '+(e.pnl_usdt_step==null?"—":fmtU(e.pnl_usdt_step))+'</span></span></div>';
-    }).join("");
+    }).join(""):"";
     var body='<div>'+
       (deals.length?'<div class="dealtable">'+
         '<div class="dealhead4"><span>币种</span><span>开仓 → 平仓</span>'+
@@ -3725,6 +4010,7 @@ var DenglongTerminal = (function () {
       '<div class="note">成交记录即登龙三阶记账明细；平仓那一步的金额已扣往返费用；'+
       '分批卖出的金额是那一步实现的。尾仓保护价日常抬升不逐条刷屏，'+
       '只记阶段变化。</div>'+
+      ((deals.length>100||entries.length>200)?'<div class="note">成交只显示最近100笔、流水最近200行，完整账本请导出</div>':"")+
       '<div class="toolbar"><button data-act="entries-csv">导出记账明细 CSV</button>'+
       '<button data-act="json">导出 JSON（含流水）</button></div></div>';
     return '<section class="card" data-pos="entries">'+
@@ -3863,23 +4149,36 @@ var DenglongTerminal = (function () {
   }
 
   /* ===== V2.3 总览真实口径（不造权益/星级/假预警） ===== */
+  function pnlOf(p){
+    return p.pnl_usdt!=null&&isFinite(p.pnl_usdt)?p.pnl_usdt:
+      (p.net_r!=null&&isFinite(p.net_r)?p.net_r*
+        (p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt):null);
+  }
   function accountKpi(positions,prices,now){
     positions=positions||ledgerLoad().positions; prices=prices||state.prices;
     now=typeof now==="number"?now:Date.now();
     var ps=positionSummary(positions,prices);
-    var closedAll=positions.filter(function(p){return p.status==="closed"&&p.pnl_usdt!=null;});
-    var realized=closedAll.reduce(function(a,p){return a+p.pnl_usdt;},0);
+    var closedAll=positions.filter(function(p){
+      return p.status==="closed"&&pnlOf(p)!=null; });
+    var realized=closedAll.reduce(function(a,p){return a+pnlOf(p);},0);
     var d=new Date(now);
-    var todayRealized=closedAll.filter(function(p){
-      if(!p.closed_at)return false; var c=new Date(p.closed_at);
+    function sameDay(ts){ if(!ts)return false; var c=new Date(ts);
       return c.getFullYear()===d.getFullYear()&&c.getMonth()===d.getMonth()&&
-        c.getDate()===d.getDate();
-    }).reduce(function(a,p){return a+p.pnl_usdt;},0);
+        c.getDate()===d.getDate(); }
+    var todayRealized=closedAll.filter(function(p){return sameDay(p.closed_at);})
+      .reduce(function(a,p){return a+pnlOf(p);},0);
+    var todayOpen=positions.filter(function(p){
+      return p.status==="open"&&sameDay(p.opened_at); });
+    var todayFloat=0,todayCovered=0;
+    todayOpen.forEach(function(p){ var f=floatPnl(p,prices[p.symbol]);
+      if(f){ todayFloat+=f.usdt; todayCovered++; } });
     var occupied=totalOccupiedMarginUsdt(positions);
     return {total_pnl_usdt:realized+(ps.float_usdt||0),
       realized_usdt:realized,float_usdt:ps.float_usdt,float_r:ps.float_r,
-      today_pnl_usdt:todayRealized+(ps.float_usdt||0),
-      today_realized_usdt:todayRealized,
+      float_covered:ps.float_covered,float_partial:ps.float_partial,
+      today_pnl_usdt:todayOpen.length&&todayCovered<todayOpen.length?null:
+        todayRealized+todayFloat,
+      today_realized_usdt:todayRealized,today_float_usdt:todayFloat,
       open:ps.open,occupied_margin_usdt:occupied,closed:closedAll.length,
       has_float:ps.float_usdt!=null};
   }
@@ -3982,6 +4281,8 @@ var DenglongTerminal = (function () {
       if(!m&&input.metrics&&input.metrics[t.symbol])m=input.metrics[t.symbol];
       var ev=anomalyEval(m);
       if(!ev)return;
+      if(m.data_age_sec!=null&&m.data_age_sec>1200)return;
+      if(m.at!=null&&now-m.at>35*60000)return;
       var price=prices&&prices[t.symbol]!=null?prices[t.symbol]:
         (t.price!=null?t.price:m.price);
       var nums="1h涨幅 "+fmtPct(m.chg_1h_pct)+" · 15m涨跌 "+fmtPct(m.chg_15m_pct)+
@@ -3998,7 +4299,7 @@ var DenglongTerminal = (function () {
           price:price,chg24:liveChg24(t),held_count:held[t.symbol],
           float_pnl_usdt:f?f.usdt:null,float_r:f?f.r:null,
           text:baseSym(t.symbol)+" 持仓"+(ev.pump.strong?"强拉升":"拉升")+
-            "异动（4中"+ev.pump.hits+"）："+nums+
+            "异动（4中"+ev.pump.hits+"，主动买与净流入同源）："+nums+
             (f?" · 持仓浮盈 "+fmtU(f.usdt)+"（"+fmtR(f.r)+"）":"")+
             "。资金在进、势头加速，短周期提醒，不能当建仓/平仓依据"});
       }
@@ -4010,7 +4311,7 @@ var DenglongTerminal = (function () {
           price:price,chg24:liveChg24(t),
           float_pnl_usdt:null,float_r:null,
           text:baseSym(t.symbol)+" "+(ev.dump.strong?"强出货风险":"出货风险")+
-            "（4中"+ev.dump.hits+"）："+nums+
+            "（4中"+ev.dump.hits+"，主动买与净流入同源）："+nums+
             "。放量下跌、卖方占优，短周期提醒，不能当建仓/平仓依据"});
       }
     });
@@ -4097,12 +4398,15 @@ var DenglongTerminal = (function () {
     state.anomalyToasts.unshift(toast);
     state.anomalyToasts=state.anomalyToasts.slice(0,ANOMALY_CONFIG.toast_limit);
     if(typeof document!=="undefined"&&typeof setTimeout!=="undefined")
-      setTimeout(function(){
+      toast._timer=setTimeout(function(){
         if(pruneAnomalyToasts(Date.now())>0)render();
       },ANOMALY_CONFIG.toast_ms+100);
     return toast;
   }
   function dismissAnomalyToast(id){
+    (state.anomalyToasts||[]).forEach(function(t){
+      if(String(t.id)===String(id)&&t._timer&&typeof clearTimeout!=="undefined")
+        clearTimeout(t._timer); });
     var before=(state.anomalyToasts||[]).length;
     state.anomalyToasts=(state.anomalyToasts||[]).filter(function(t){
       return String(t.id)!==String(id); });
@@ -4182,7 +4486,7 @@ var DenglongTerminal = (function () {
         (a.held_count>1?"×"+a.held_count:"")+'</span>':"")+
       (fresh.tier==="fresh"?'<span class="tag fresh">新进</span>':"")+
       '<span class="anomage">'+fresh.label+'</span>'+
-      '<span class="anomhits">4中'+a.hits+'</span></div>'+
+      '<span class="anomhits">4中'+esc(a.hits)+'（主动买/净流入同源）</span></div>'+
       '<div class="anomsentence">'+esc(sentence)+'</div>'+
       '<div class="anomfund"><span class="tag watch">资金</span> 主动买 '+
       (m.active_buy_pct==null?"暂无":m.active_buy_pct.toFixed(0)+"%")+
@@ -4482,7 +4786,7 @@ var DenglongTerminal = (function () {
         ps.float_r!=null?fmtR(ps.float_r):"等行情",cls(ps.float_usdt))+
       kpi("持仓",ps.open+" 仓","占用保证金 "+occupied.toFixed(1)+"U")+
       kpi("已平",st.closed+" 笔","胜"+st.wins+" / 负"+st.losses)+
-      kpi("总盈亏",fmtU(st.total_pnl_usdt),fmtR(st.total_r),cls(st.total_pnl_usdt))+
+      kpi("主统计已平盈亏",st.closed?fmtU(st.total_pnl_usdt):"—",fmtR(st.total_r),cls(st.total_pnl_usdt))+
       '</div><div class="note">只模拟，不真实下单 · 单笔风险 '+
       STRATEGY_CONFIG.risk.risk_usdt+'U · 样本 '+st.closed+' / '+
       STRATEGY_CONFIG.sample.observe_below+' 观察 · / '+
@@ -4536,7 +4840,7 @@ var DenglongTerminal = (function () {
       radarHtml+
       '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
         return n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0);
-      }).join(" · ")+'（个）· 综合星=时机+合拍，样本验证中，不代表胜率、不影响入场</div>'+
+      }).join(" · ")+'（个，分母 '+gs.total+' 个有感知数据）· 综合星=时机+合拍，样本验证中，不代表胜率、不影响入场</div>'+
       '<button class="more" data-goto="guanshi" style="padding:6px 0 0">观势详情 ›</button></section>';
   }
   function strategyStatusHtml(now){
@@ -4581,7 +4885,9 @@ var DenglongTerminal = (function () {
       surge:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.7 3.2-.5 4.8-2 6.3C8.7 10.6 7.5 12 7.5 14a4.5 4.5 0 0 0 9 0c0-1.4-.6-2.5-1.4-3.7-.5 1-1.2 1.6-2.1 2 .3-3.2-.2-6.4-1-9.3z"/><path d="M5.5 21h13"/></svg>',
       positions:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9z"/><path d="M15.5 12h.01"/><path d="M4 9h16"/></svg>'};
     var homeTabs=[["market","行情",0],["signals","精选",riskList.length],
-      ["surge","暴涨",surgeList.length],["positions","持仓",openPos.length]];
+      ["surge","暴涨",surgeList.filter(function(t){
+        var v=liveChg24(t); return v!=null&&v>0; }).length],
+      ["positions","持仓",openPos.length]];
     if(!homeTabs.some(function(t){return t[0]===state.homeTab;}))state.homeTab="market";
     html+=majorsHtml();
     html+='<div class="homeblocks" data-home="hometabs" role="tablist">'+
@@ -4936,9 +5242,19 @@ var DenglongTerminal = (function () {
     var focusId=active&&(active.id==="search"||active.id==="home-search")?active.id:null;
     var sel=focusId?active.selectionStart:null;
     var now=Date.now(),backoffSec=Math.max(0,Math.ceil((state.backoffUntil-now)/1000));
+    var renderKey=[state.view,state.homeTab,state.featuredTab,state.posTab,
+      state.stratTab,state.detail||""].join("|");
+    var keepScroll=state._renderKey===renderKey&&typeof window!=="undefined"?
+      window.scrollY:null;
+    state._renderKey=renderKey;
     var html=anomalyToastHtml(null,now)+topHeaderHtml(now);
-    if(backoffSec>0)html+='<div class="banner red">币安限流了（418/429），冷却还剩 '+
-      backoffSec+' 秒，期间不发请求、不开新仓。页面上的价格是冷却前的，已标注新旧，别当实时。</div>';
+    if(state.ledgerSaveError)html+='<div class="banner red">'+
+      esc(state.ledgerSaveError)+'</div>';
+    if(backoffSec>0)html+='<div class="banner red">'+
+      (state.backoffKind==="region"?"币安地区限制（451）":
+       state.backoffKind==="rate"?"币安限流了（418/429）":"接口异常退避中")+
+      '，冷却还剩 '+backoffSec+
+      ' 秒，期间不发请求、不开新仓。页面上的价格是冷却前的，已标注新旧，别当实时。</div>';
     if(!state.isOwner)html+='<div class="banner">另一个标签正在跑登龙三阶终端，'+
       '本页只看账本、不扫描不开仓，避免重复记账。关掉那个标签后本页会自动接管。</div>';
     if(state.detail)html+=detailHtml();
@@ -4953,6 +5269,8 @@ var DenglongTerminal = (function () {
       '关页面就停；账本存在本浏览器，清浏览器数据会丢。同一浏览器只开一个标签跑。</div>';
     app.innerHTML=html;
     bind(app);
+    if(keepScroll!=null&&typeof window!=="undefined"&&window.scrollTo)
+      window.scrollTo(0,keepScroll);
     if(state.detail)drawChart();
     drawEquityCurve();
     if(focusId){
@@ -5052,8 +5370,9 @@ var DenglongTerminal = (function () {
     app.querySelectorAll("[data-param-help]").forEach(function(b){
       b.onclick=function(){ state.drawerParamHelp=!state.drawerParamHelp; render(); }; });
     app.querySelectorAll("[data-iv]").forEach(function(b){
-      b.onclick=function(){ state.detailIv=b.getAttribute("data-iv");
-        loadDetail(); }; });
+      b.onclick=function(){ var iv=b.getAttribute("data-iv");
+        if(["5m","15m","1h"].indexOf(iv)<0)return;
+        state.detailIv=iv; loadDetail(); }; });
     app.querySelectorAll("[data-act]").forEach(function(b){
       b.onclick=function(){
         var act=b.getAttribute("data-act");
@@ -5075,13 +5394,14 @@ var DenglongTerminal = (function () {
   }
   function loadDetail(){
     var sym=state.detail; if(!sym)return;
+    var seq=(state._detailSeq=(state._detailSeq||0)+1),iv=state.detailIv;
     var now=Date.now();
     if(Date.now()<state.backoffUntil){
       state.detailErr="限流冷却中，K线先不拉，冷却结束再点。"; render(); return;
     }
-    Promise.all([klines(sym,state.detailIv,120,now),klines(sym,"15m",60,now),
+    Promise.all([klines(sym,iv,120,now),klines(sym,"15m",60,now),
       klines(sym,"5m",60,now),klines(sym,"1d",90,now)]).then(function(rs){
-        if(state.detail!==sym)return;
+        if(state.detail!==sym||state._detailSeq!==seq)return;
         state.detailRows=rs[0];
         var t=state.tickers?state.tickers[sym]:null;
         state.detailEval=evaluate({symbol:sym,chg24:t?t.chg24:null,
@@ -5162,12 +5482,13 @@ var DenglongTerminal = (function () {
       var rank={}; order.forEach(function(sym,i){ rank[sym]=i; });
       var rowEls=Array.prototype.slice.call(
         list.querySelectorAll(".mrow[data-sym]"));
-      rowEls.sort(function(a,b){
+      var sorted=rowEls.slice().sort(function(a,b){
         return (rank[a.getAttribute("data-sym")]!=null?
           rank[a.getAttribute("data-sym")]:999)-
           (rank[b.getAttribute("data-sym")]!=null?
-          rank[b.getAttribute("data-sym")]:999);
-      }).forEach(function(el){ list.appendChild(el); });
+          rank[b.getAttribute("data-sym")]:999); });
+      if(sorted.some(function(el,i){return el!==rowEls[i];}))
+        sorted.forEach(function(el){ list.appendChild(el); });
     });
     /* 暴涨榜同步实时顺序与名次 */
     var surgeSec=document.querySelector('[data-home="surge"]');
@@ -5222,10 +5543,15 @@ var DenglongTerminal = (function () {
         if(state.isOwner)scan().then(render);
       }else if(Date.now()<state.backoffUntil)render();
     },3000);
+    document.addEventListener("keydown",function(e){
+      if(e.key==="Escape"&&state.detail){ state.detail=null; render(); } });
     document.addEventListener("visibilitychange",function(){
       if(!document.hidden){ lockAcquire(); if(state.isOwner)scan().then(render); }
     });
     window.addEventListener("beforeunload",lockRelease);
+    window.addEventListener("storage",function(e){
+      if(e.key===LEDGER_KEY||e.key===LOCK_KEY){ lockAcquire(); ledgerLoad(); render(); }
+    });
   }
   if(typeof document!=="undefined"){
     if(document.readyState==="loading")
@@ -5239,6 +5565,8 @@ var DenglongTerminal = (function () {
     advanceCandle:advanceCandle,advancePrice:advancePrice,protectOf:protectOf,
     stageLabel:stageLabel,floatPnl:floatPnl,stats:stats,ledgerEntries:ledgerEntries,
     ledgerLoad:ledgerLoad,ledgerSave:ledgerSave,emptyLedger:emptyLedger,
+    cleanLedger:cleanLedger,mergeLedgers:mergeLedgers,slimLedger:slimLedger,
+    advanceOpenPositions:advanceOpenPositions,noteBackoff:noteBackoff,
     STRATEGY_CONFIG:STRATEGY_CONFIG,marketState:marketState,
     positionSummary:positionSummary,analyzeMarket:analyzeMarket,
     reviewTrades:reviewTrades,perceive:perceive,guanshiStars:guanshiStars,
@@ -5303,6 +5631,9 @@ var DenglongTerminal = (function () {
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
       state.anomalyToasts=[]; state.anomalyToastSeq=0;
+      state.ledgerRaw=null; state.ledgerSaveError=null; state.ledgerBytes=0;
+      state.lockSeq=0; state.priceAt={}; state.backoffKind=null;
+
       state.homeTab="market"; state.featuredTab="pump"; state.drawerParams=false; state.drawerEntries=false; state.drawerLeverage=false; state.leverageDraft=null; state.drawerParamHelp=false; state.paramSavedAt=0; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
