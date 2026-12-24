@@ -335,6 +335,30 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
 .aftertabs .stack .card h2{font-size:12px;margin-bottom:4px}
 @media(min-width:900px){.aftertabs{grid-template-columns:1.15fr .85fr}}
 .backbtn{border-radius:999px;padding:5px 10px;font-size:12px;color:var(--gold);border:1px solid var(--gold-dim);background:rgba(201,164,92,.06);white-space:nowrap}
+
+/* V3.2 行情行照擒龙台列式：币种｜最新价｜今日涨跌｜净流入15m净额｜K线 */
+.mhead-row,.mrow{display:grid;grid-template-columns:30px minmax(74px,1.25fr) minmax(58px,.9fr) minmax(58px,.85fr) minmax(58px,.9fr) 42px;gap:3px 5px;align-items:center}
+.mhead-row{padding:5px 2px 4px;color:var(--mut);font-size:10.5px;border-bottom:1px solid rgba(201,164,92,.16)}
+.mhead-row .mh-r{text-align:right;white-space:nowrap}
+.mhead-row .mh-flow{text-align:right;line-height:1.25;white-space:nowrap}
+.mhead-row .mh-flow small{display:block;font-size:9.5px}
+.mrow{min-height:46px;padding:5px 2px;border-bottom:1px solid rgba(201,164,92,.10);cursor:pointer;font-variant-numeric:tabular-nums}
+.mrow .msym{min-width:0}
+.mrow .msym .sym{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:100%;vertical-align:middle}
+.mrow .msub{display:block;color:var(--mut);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.mrow .mpx,.mrow .mchg,.mrow .mflow{text-align:right;white-space:nowrap;min-width:0;overflow:hidden}
+.mrow .mpx{font-weight:700;font-size:12.5px}
+.mrow .mchg{font-size:12px;font-weight:600}
+.mrow .mflow{font-size:12px;font-weight:600}
+.mrow .mflow.none{color:var(--mut);font-weight:400;font-size:11px}
+.tag.mstatus{color:var(--gold);border-color:var(--gold-soft);background:rgba(201,164,92,.10);font-weight:700;font-size:9.5px;padding:0 4px;margin-left:4px;vertical-align:2px}
+.avatar{color:#fff;border:0;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+@media(max-width:560px){
+ .mhead-row,.mrow{grid-template-columns:26px minmax(64px,1.2fr) minmax(52px,.9fr) minmax(54px,.85fr) minmax(54px,.9fr) 38px;gap:3px 4px}
+ .mrow .avatar{flex-basis:26px;width:26px;height:26px;font-size:11px}
+ .mrow .mpx{font-size:11.5px}.mrow .mchg,.mrow .mflow{font-size:11px}
+ .mrow .kbtn{min-height:32px;padding:3px 6px;font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -349,7 +373,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v3.1"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.2"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -488,6 +512,14 @@ var DenglongTerminal = (function () {
       if(!(r.t!=null&&r.o!=null&&r.h!=null&&r.l!=null&&r.c!=null))return false;
       return (r.ct!=null?r.ct:r.t+intervalMs-1)<=ts;
     }).sort(function(a,b){return a.t-b.t;});
+  }
+  /* 15m净流入（主动净买代理）：最近已收盘15m，2×主动买入额−成交额；
+   * 扫描本就对149池全量抓15m K线，复用不新增请求。 */
+  function netFlow15mFromRows(rows15,now){
+    var rows=closedRows(rows15,15*60000,now);
+    var last=rows.length?rows[rows.length-1]:null;
+    if(!last||last.quoteVol==null||last.takerBuyQuote==null)return null;
+    return 2*last.takerBuyQuote-last.quoteVol;
   }
   function findBox(rows15,now){
     var B=STRATEGY_CONFIG.box;
@@ -1661,6 +1693,10 @@ var DenglongTerminal = (function () {
     if(v==null||!isFinite(v))return "暂无";
     return (v>=0?"+":"−")+fmtVol(Math.abs(v))+"U";
   }
+  function fmtFlow(v){
+    if(v==null||!isFinite(v))return "暂无";
+    return (v>=0?"+":"−")+fmtVol(Math.abs(v));
+  }
   function majorsHtml(){
     var backoffSec=Math.max(0,Math.ceil((state.backoffUntil-Date.now())/1000));
     var cards=MAJOR_SYMBOLS.map(function(sym){
@@ -1771,6 +1807,7 @@ var DenglongTerminal = (function () {
             }
             x.box=box; x.lowInfo=lowInfo;
             state.rows[x.ticker.symbol]={ticker:x.ticker,box:box,
+              net_flow_15m:netFlow15mFromRows(x.rows15,now),
               status:rowStatus(x.ticker,box,lowInfo,null),eval:null,
               perception:perceive({symbol:x.ticker.symbol,rows15:x.rows15,
                 dailyRows:x.dailyRows,box:box,price:x.ticker.price,
@@ -2057,20 +2094,30 @@ var DenglongTerminal = (function () {
     var r=state.rows[t.symbol];
     var st=r?r.status:{label:"未判定",cls:"",why:"等本轮扫描",dist:null};
     var price=state.prices[t.symbol]!=null?state.prices[t.symbol]:t.price;
+    var flow=r?r.net_flow_15m:null;
+
+    var res=r&&r.perception?r.perception.resonance:null;
     return '<div class="mrow row" data-sym="'+esc(t.symbol)+'">'+avatarHtml(t.symbol)+
-      '<span><span class="rank">'+
-      t.pool_rank+'</span><span class="sym">'+esc(baseSym(t.symbol))+'</span>'+
-      (held&&held[t.symbol]?' <span class="tag held">持仓'+held[t.symbol]+'</span>':"")+
-      '<span class="why">成交额 '+fmtVol(t.quoteVol)+' · 距箱顶 '+
-      (st.dist==null?"—":st.dist.toFixed(2)+"%")+'</span></span>'+
-      '<span class="c2"><span class="px" data-px="'+esc(t.symbol)+'">'+fmtPx(price)+
-      '</span><br><span class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span></span>'+
-      '<span class="c3"><span class="tag '+st.cls+'">'+esc(st.label)+'</span>'+
-      '<span class="why">'+esc(st.why)+'</span>'+
-      (r&&r.perception?'<span class="tag '+
-        (r.perception.resonance.label==="强共振"?"watch":"")+'">观势 '+
-        esc(r.perception.resonance.label)+" "+r.perception.resonance.score+"分</span>":"")+
-      '</span><button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button></div>';
+      '<span class="msym"><span class="sym">'+esc(baseSym(t.symbol))+'</span>'+
+      '<span class="tag mstatus '+st.cls+'">'+esc(st.label)+'</span>'+
+      (held&&held[t.symbol]?'<span class="tag held">持仓'+held[t.symbol]+'</span>':"")+
+      '<span class="msub">合约 · 24h '+fmtVol(t.quoteVol)+
+      (res?' · 观势'+esc(res.label)+res.score+'分':"")+'</span></span>'+
+      '<span class="mpx" data-px="'+esc(t.symbol)+'">'+fmtPx(price)+'</span>'+
+      '<span class="mchg '+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span>'+
+      '<span class="mflow '+(flow==null?"none":cls(flow))+'">'+fmtFlow(flow)+'</span>'+
+      '<button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button></div>';
+  }
+  function marketHeadHtml(){
+    return '<div class="mhead-row"><span></span><span>币种</span>'+
+      '<span class="mh-r">最新价</span><span class="mh-r">今日涨跌 ▼</span>'+
+      '<span class="mh-flow">净流入<small>15m净额</small></span><span></span></div>';
+  }
+  function netFlowCoverage(pool){
+    pool=pool||state.pool;
+    var n=pool.filter(function(t){ var r=state.rows[t.symbol];
+      return r&&r.net_flow_15m!=null; }).length;
+    return {covered:n,total:pool.length};
   }
   function heldMap(){
     var held={};
@@ -2103,11 +2150,13 @@ var DenglongTerminal = (function () {
       '币池</h2>'+marketStateBarHtml()+
       '<div class="toolbar"><input id="search" placeholder="搜币，如 SOL" value="'+
       esc(state.search)+'">'+sortBtn("pool_rank","排名")+sortBtn("chg24","涨幅")+
-      sortBtn("quoteVol","成交额")+sortBtn("dist","距箱顶")+'</div>'+
-      (state.pool.length?'<div class="mlist">'+rows+'</div>':
+      sortBtn("quoteVol","成交额")+'</div>'+
+      (state.pool.length?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
       '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">「可以进场」= 买入8条完整判定全过；「贴箱顶观察」= 预筛过了、贴着箱顶，'+
-      '还差页面写的那几条；「箱体中」只显示距箱顶多远，不算信号。点币看K线和8条逐项。</div></section>';
+      '<div class="note">状态标签是我们自己的判定：可以进场 / 贴箱顶观察 / 未达标等；15m净流入=主动净买代理'+
+      '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
+      netFlowCoverage().covered+' / '+state.pool.length+
+      '，没抓到显示暂无。点币看K线和8条逐项。</div></section>';
   }
   function holdText(openedAt){
     if(!openedAt)return "—";
@@ -2128,7 +2177,11 @@ var DenglongTerminal = (function () {
   }
   function avatarHtml(sym){
     var b=baseSym(sym||"?");
-    return '<span class="avatar">'+esc(b.charAt(0)||"?")+'</span>';
+    var palette=["#7c5cbf","#1f8a70","#b5541e","#2b6cb0","#9b2c5c","#4a7c2f",
+      "#8a6d1d","#31517d","#7a3b2e","#276749","#5b4a8a","#96551f"];
+    var h=0; for(var i=0;i<b.length;i++)h=(h*31+b.charCodeAt(i))>>>0;
+    return '<span class="avatar" style="background:'+palette[h%palette.length]+'">'+
+      esc(b.charAt(0)||"?")+'</span>';
   }
   function posCard(p){
     var price=state.prices[p.symbol],f=floatPnl(p,price);
@@ -2440,6 +2493,7 @@ var DenglongTerminal = (function () {
         return Math.abs(da)-Math.abs(db);
       }
       if(sortKey==="anomaly")return Math.abs(b.chg24||0)-Math.abs(a.chg24||0);
+      if(sortKey==="pool_rank")return a.pool_rank-b.pool_rank;
       return (b.chg24||0)-(a.chg24||0);
     });
     return pool;
@@ -2522,7 +2576,7 @@ var DenglongTerminal = (function () {
   function homeMarketHtml(){
     var held=heldMap();
     var list=homeMarketList(state.pool,state.rows,state.homeSort,state.homeSearch);
-    var scanTabs=[["chg24","涨幅榜"],["quoteVol","成交额"],["dist","距箱顶"],["anomaly","异动榜"]]
+    var scanTabs=[["pool_rank","排名"],["chg24","涨幅"],["quoteVol","成交额"],["anomaly","异动榜"]]
       .map(function(t){ return '<button data-home-sort="'+t[0]+'" class="'+
         (state.homeSort===t[0]?"on":"")+'">'+t[1]+'</button>'; }).join("");
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
@@ -2534,11 +2588,13 @@ var DenglongTerminal = (function () {
       '<div class="scantabs">'+scanTabs+'</div>'+
       '<div class="toolbar"><input id="home-search" placeholder="搜索币种…" value="'+
       esc(state.homeSearch)+'"></div>'+
-      (state.pool.length?(rows?'<div class="mlist">'+rows+'</div>':
+      (state.pool.length?(rows?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
         '<div class="empty">没有符合搜索的币</div>'):
         '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">原行情页完整内容已装进首页行情标签：149币全列表、市场状态、四榜排序、搜索。'+
-      '「可以进场」= 买入8条全过；「贴箱顶观察」还差页面写的那几条；点币看K线和8条逐项，返回回首页行情标签。</div></section>';
+      '<div class="note">状态标签是我们自己的判定：可以进场 / 贴箱顶观察 / 未达标等；15m净流入=主动净买代理'+
+      '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
+      netFlowCoverage().covered+' / '+state.pool.length+
+      '，没抓到显示暂无。点币看K线和8条逐项。</div></section>';
   }
   function homeHtml(){
     var now=Date.now(),led=ledgerLoad();
@@ -3110,7 +3166,7 @@ var DenglongTerminal = (function () {
     credentialCheck:credentialCheck,marketTypeCheck:marketTypeCheck,
     riskDiagnosis:riskDiagnosis,overviewHtml:overviewHtml,accountKpi:accountKpi,
     riskLevel:riskLevel,radarSummary:radarSummary,riskAlerts:riskAlerts,
-    homeMarketList:homeMarketList,homeSignalList:homeSignalList,homeSurgeList:homeSurgeList,refreshNow:refreshNow,
+    homeMarketList:homeMarketList,netFlow15mFromRows:netFlow15mFromRows,netFlowCoverage:netFlowCoverage,marketRowHtml:marketRowHtml,marketHeadHtml:marketHeadHtml,fmtFlow:fmtFlow,homeSignalList:homeSignalList,homeSurgeList:homeSurgeList,refreshNow:refreshNow,
     credentialHtml:credentialHtml,marketTypeHtml:marketTypeHtml,
     marketHtml:marketHtml,homeMarketHtml:homeMarketHtml,analysisHtml:analysisHtml,logicHtml:logicHtml,
     homeHtml:homeHtml,strategyHtml:strategyHtml,positionsHtml:positionsHtml,
