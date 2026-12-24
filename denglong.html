@@ -464,6 +464,43 @@ canvas.eqcurve{width:118px;height:72px;background:transparent;border:0;border-ra
 .dealhead{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;
  padding:6px 2px;color:var(--mut);font-size:11px;border-bottom:1px solid rgba(201,164,92,.16)}
 .dealhead .dh-r{text-align:right}
+
+/* V4.7 杠杆按钮展开调整：滑杆/档位/自定义，只改模拟占用保证金展示 */
+button.tp-cell{width:100%;color:var(--txt);font:inherit;cursor:pointer;text-align:left}
+.tp-lev-btn[aria-expanded="true"]{border-color:var(--gold);background:rgba(201,164,92,.08)}
+.tp-lev-val{display:inline-flex;align-items:center;gap:6px}
+.tp-lev-gear{width:16px;height:16px;color:var(--mut);flex:none}
+.lev-editor{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.lev-editor-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.lev-editor-head .lev-label{color:var(--mut);font-size:12.5px}
+.lev-big{color:var(--gold);font-size:30px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.lev-range{width:100%;margin:16px 0 5px;accent-color:var(--gold);cursor:pointer}
+.lev-ticks{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
+.lev-presets{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:12px}
+.lev-preset{min-height:36px;padding:5px 2px;border:1px solid var(--line);border-radius:9px;background:rgba(10,13,18,.55);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.lev-preset.on{border-color:var(--gold);color:var(--gold);background:rgba(201,164,92,.10)}
+.lev-custom-row{display:flex;align-items:center;gap:8px;margin-top:12px}
+.lev-custom-row label{color:var(--mut);white-space:nowrap}
+.lev-custom-row input{width:92px;min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(10,13,18,.65);color:var(--gold);font:inherit;font-size:16px;font-weight:800;text-align:center}
+.lev-confirm{margin-left:auto;min-height:38px;padding:7px 20px;border:1px solid var(--gold);border-radius:10px;background:rgba(201,164,92,.12);color:var(--gold);font:inherit;font-weight:900;cursor:pointer}
+@media(max-width:560px){.lev-presets{grid-template-columns:repeat(4,minmax(0,1fr))}.lev-big{font-size:26px}}
+
+/* V4.7 交易参数内容行照参考图补齐：每单保证金/四格/风控行/说明抽屉 */
+.tp-wide{grid-column:1/-1}
+.tp-margin-main{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tp-margin-val{color:var(--gold);font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.tp-margin-val small{color:var(--mut);font-size:11px;font-weight:700}
+.tp-pcts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.tp-pct{min-height:36px;border:1px solid var(--line);border-radius:9px;background:rgba(10,13,18,.45);color:var(--mut);font:inherit;font-weight:700;cursor:not-allowed;opacity:.72}
+.tp-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.tp-four .k{display:block;color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-four .v{display:block;margin-top:3px;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tp-off{color:var(--mut)!important;font-size:12.5px!important}
+.tp-save{display:block;width:100%;min-height:44px;margin-top:12px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(180deg,rgba(201,164,92,.32),rgba(201,164,92,.16));color:var(--gold);font:inherit;font-size:15px;font-weight:900;cursor:pointer}.tp-save.saved{background:rgba(34,192,122,.18);border-color:rgba(34,192,122,.6);color:#2ee6a8}.tp-help{margin-top:10px;border:1px solid rgba(201,164,92,.35);border-radius:12px;padding:4px 10px;background:rgba(201,164,92,.05)}
+.tp-help .drawer-head{font-size:13px;color:var(--gold)}
+.tp-help-body{padding:2px 0 8px;color:var(--mut);font-size:12px;line-height:1.65}
+.tp-help-body p{margin:6px 0}.tp-help-body b{color:var(--txt)}.tp-help-body h4{margin:12px 0 4px;color:var(--gold);font-size:12.5px}.tp-help-body .tp-help-title{color:var(--txt);font-size:13px;font-weight:700}.tp-help-body .tp-help-cur{color:var(--gold)}
+@media(max-width:560px){.tp-four{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-cell .tp-v{font-size:13px}}
 </style>
 </head>
 <body>
@@ -478,7 +515,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v4.6"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v4.8"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -524,7 +561,7 @@ var DenglongTerminal = (function () {
     tickers:null, tickersAt:null, prices:{}, pricesAt:null, pool:[], rows:{},
     scanAt:null, scanStatus:"未扫描", conn:"未连接", err:null,
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
-    search:"", drawerParams:false, drawerEntries:false, chgDir:-1, sortKey:"chg", pxDir:-1, homeSearch:"", homeTab:"market", featuredTab:"pump",
+    search:"", drawerParams:false, drawerEntries:false, drawerLeverage:false, leverageDraft:null, drawerParamHelp:false, paramSavedAt:0, chgDir:-1, sortKey:"chg", pxDir:-1, homeSearch:"", homeTab:"market", featuredTab:"pump",
     ledger:null, classCache:null, klineCache:{},
     isOwner:false, lockId:null, started:false, candidates:0,
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
@@ -835,6 +872,7 @@ var DenglongTerminal = (function () {
   function emptyLedger(now){
     return {version:1,account_id:ACCOUNT_ID,account_name:ACCOUNT_NAME,ledger_name:LEDGER_NAME,
       positions:[],last_signal:{},seen_event_ids:{},last_advance_at:null,
+      settings:{leverage:STRATEGY_CONFIG.risk.leverage},
       anomaly_events:[],
       created_at:typeof now==="number"?now:Date.now()};
   }
@@ -846,10 +884,57 @@ var DenglongTerminal = (function () {
     out.last_signal=led.last_signal&&typeof led.last_signal==="object"?led.last_signal:{};
     out.seen_event_ids=led.seen_event_ids&&typeof led.seen_event_ids==="object"?led.seen_event_ids:{};
     out.last_advance_at=isFinite(led.last_advance_at)?led.last_advance_at:null;
+    out.settings={leverage:normalizeLeverage(
+      led.settings&&led.settings.leverage,STRATEGY_CONFIG.risk.leverage)};
     out.anomaly_events=Array.isArray(led.anomaly_events)?
       led.anomaly_events.filter(function(e){
         return e&&e.symbol&&e.kind&&isFinite(e.at); }).slice(-1000):[];
     return out;
+  }
+
+  /* V4.7 杠杆设置：只影响模拟占用保证金展示，不进策略引擎。
+   * 仓位价值按单笔风险反算名义价值：risk_usdt / (r/entry)；
+   * 占用保证金 = 仓位价值 / 所选杠杆。入场/出场/风险/盈亏全不变。 */
+  function normalizeLeverage(v,fallback){
+    var n=num(v);
+    if(n==null)n=num(fallback);
+    if(n==null)n=STRATEGY_CONFIG.risk.leverage;
+    return Math.min(125,Math.max(1,Math.round(n)));
+  }
+  function selectedLeverage(led){
+    led=led||ledgerLoad();
+    return normalizeLeverage(led.settings&&led.settings.leverage,
+      STRATEGY_CONFIG.risk.leverage);
+  }
+  function setLeverage(v){
+    var led=ledgerLoad();
+    led.settings={leverage:normalizeLeverage(v,selectedLeverage(led))};
+    state.leverageDraft=led.settings.leverage;
+    return ledgerSave(led).settings.leverage;
+  }
+  function saveSettings(v){
+    var lev=setLeverage(v!=null?v:(state.leverageDraft!=null?
+      state.leverageDraft:selectedLeverage()));
+    state.paramSavedAt=Date.now();
+    return lev;
+  }
+  function positionNotionalUsdt(p){
+    if(!p)return 0;
+    var riskU=p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt;
+    if(isFinite(p.entry)&&isFinite(p.r)&&p.entry>0&&p.r>0&&isFinite(riskU))
+      return riskU/(p.r/p.entry);
+    if(isFinite(p.occupied_margin_usdt))
+      return p.occupied_margin_usdt*normalizeLeverage(p.leverage,
+        STRATEGY_CONFIG.risk.leverage);
+    return 0;
+  }
+  function positionOccupiedMarginUsdt(p,leverage){
+    return positionNotionalUsdt(p)/normalizeLeverage(leverage,selectedLeverage());
+  }
+  function totalOccupiedMarginUsdt(positions,leverage){
+    var lev=normalizeLeverage(leverage,selectedLeverage());
+    return (positions||[]).filter(function(p){return p.status==="open";})
+      .reduce(function(a,p){return a+positionOccupiedMarginUsdt(p,lev);},0);
   }
   function ledgerLoad(){
     if(state.ledger)return state.ledger;
@@ -1817,7 +1902,7 @@ var DenglongTerminal = (function () {
       var protect=protectOf(p);
       totalRisk+=p.remaining*Math.max(0,(p.entry-protect)/p.r)*riskU;
       locked+=p.remaining*Math.max(0,(protect-p.entry)/p.r)*riskU;
-      occupied+=p.occupied_margin_usdt||0;
+      occupied+=positionOccupiedMarginUsdt(p,selectedLeverage(ledger));
     });
     var cooldownCoins=Object.keys(ledger.last_signal||{}).filter(function(sym){
       return now-ledger.last_signal[sym]<STRATEGY_CONFIG.gate.cooldown_ms;
@@ -1930,7 +2015,7 @@ var DenglongTerminal = (function () {
         var r=p.remaining*Math.max(0,(p.entry-protectOf(p))/p.r)*riskU;
         if(!bySym[p.symbol])bySym[p.symbol]={n:0,risk:0,occupied:0};
         bySym[p.symbol].n++; bySym[p.symbol].risk+=r;
-        bySym[p.symbol].occupied+=p.occupied_margin_usdt||0;
+        bySym[p.symbol].occupied+=positionOccupiedMarginUsdt(p);
       });
       var topSym=Object.keys(bySym).sort(function(a,b){
         return bySym[b].n-bySym[a].n||bySym[b].risk-bySym[a].risk; })[0];
@@ -2466,6 +2551,7 @@ var DenglongTerminal = (function () {
       ledger_name:LEDGER_NAME,strategy_name:STRATEGY_CONFIG.strategy_name,
       strategy_version:STRATEGY_CONFIG.version,strategy_config:clone(STRATEGY_CONFIG),
       changelog:clone(STRATEGY_CONFIG.changelog),stats:stats(),
+      settings:clone(ledgerLoad().settings||{leverage:selectedLeverage()}),
       positions:ledgerLoad().positions,ledger_entries:ledgerEntries(),
       anomaly_events:ledgerLoad().anomaly_events||[]},null,2);
   }
@@ -2516,7 +2602,7 @@ var DenglongTerminal = (function () {
     var floatR=0,floatU=0,hasFloat=false,occupied=0;
     led.positions.forEach(function(p){
       if(p.status!=="open")return;
-      occupied+=p.occupied_margin_usdt||0;
+      occupied+=positionOccupiedMarginUsdt(p,selectedLeverage(led));
       var f=floatPnl(p,state.prices[p.symbol]);
       if(f){ floatR+=f.r; floatU+=f.usdt; hasFloat=true; }
     });
@@ -2534,7 +2620,7 @@ var DenglongTerminal = (function () {
       kpi("PF（赚÷亏）",pf,"只算主统计")+
       kpi("最大回撤",st.max_drawdown_r.toFixed(2)+"R","按已平顺序")+
       '</div><div class="note">单笔风险 '+STRATEGY_CONFIG.risk.risk_usdt+'U · 保证金口径 '+
-      STRATEGY_CONFIG.risk.margin_usdt+'U · '+STRATEGY_CONFIG.risk.leverage+
+      STRATEGY_CONFIG.risk.margin_usdt+'U · 展示杠杆 '+selectedLeverage(led)+
       '倍 · 费用往返 '+(STRATEGY_CONFIG.risk.cost_pct*100)+'%'+
       (st.gap_closed?' · 中断补判已平 '+st.gap_closed+' 笔单列，不混主统计':"")+
       '。只模拟，不真实下单。</div>'+
@@ -2682,7 +2768,7 @@ var DenglongTerminal = (function () {
     return '<div class="pos" data-sym="'+esc(p.symbol)+'"><div class="head"><span class="lhs">'+
       avatarHtml(p.symbol)+'<span class="sym">'+
       esc(baseSym(p.symbol))+'</span>'+pumpTagHtml(p.symbol)+' <span class="tag long">做多</span> <span class="tag lev">'+
-      STRATEGY_CONFIG.risk.leverage+'X</span> <span class="tag strat">'+
+      selectedLeverage()+'X</span> <span class="tag strat">'+
       esc(STRATEGY_CONFIG.strategy_name)+'</span> <span class="tag watch">'+
       esc(stageLabel(p))+'</span></span><span class="pnl '+cls(f?f.usdt:null)+'">'+
       (f?fmtU(f.usdt)+'<br><small>'+fmtR(f.r)+' · '+fmtPct(pnlRate)+'</small>':"—")+'</span></div>'+
@@ -2690,7 +2776,7 @@ var DenglongTerminal = (function () {
       cell("开仓价",fmtPx(p.entry))+cell("现价",fmtPx(price))+
       cell("止损价",fmtPx(p.stop))+cell("保护价",fmtPx(protectOf(p)))+
       cell("下一阶触发",nextTrigger(p))+cell("剩余仓位",(p.remaining*100).toFixed(0)+"%")+
-      cell("占用保证金",(p.occupied_margin_usdt||0).toFixed(1)+"U")+
+      cell("占用保证金",positionOccupiedMarginUsdt(p).toFixed(1)+"U")+
       cell("单笔风险",(p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt)+"U")+
       cell("已实现",fmtR(p.realized_r))+cell("结构位",fmtPx(p.struct_price))+
       cell("最高 / MFE",fmtPx(p.highest)+" / "+fmtR(p.mfe_r))+
@@ -2746,7 +2832,7 @@ var DenglongTerminal = (function () {
     var open=led.positions.filter(function(p){return p.status==="open";})
       .sort(function(a,b){return b.opened_at-a.opened_at;});
     var ps=positionSummary(led.positions,state.prices);
-    var occupied=open.reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
+    var occupied=totalOccupiedMarginUsdt(open,selectedLeverage(led));
     var slots;
     if(open.length){
       slots=open.map(posSlotHtml).join("")+
@@ -2761,9 +2847,9 @@ var DenglongTerminal = (function () {
       kpi("持仓数量",open.length+" 仓","独立模拟账户")+
       kpi("浮动盈亏",ps.float_usdt!=null?fmtU(ps.float_usdt):"—",
         ps.float_r!=null?fmtR(ps.float_r):"等行情",cls(ps.float_usdt))+
-      kpi("占用保证金",occupied.toFixed(1)+"U","按单笔风险反算")+
+      kpi("占用保证金",occupied.toFixed(1)+"U","仓位价值÷"+selectedLeverage(led)+"倍杠杆")+
       kpi("单笔风险",STRATEGY_CONFIG.risk.risk_usdt+"U",
-        STRATEGY_CONFIG.risk.leverage+"倍 · 保证金口径"+STRATEGY_CONFIG.risk.margin_usdt+"U")+
+        "展示杠杆"+selectedLeverage(led)+"倍 · 保证金口径"+STRATEGY_CONFIG.risk.margin_usdt+"U")+
       '</div><div class="slotgrid">'+slots+'</div>'+
       '<div class="note">仓位不限量，按买入8条信号开单；空格只是等待示意，'+
       '不是仓位上限。点仓位格看K线与入场/止损/保护/下一阶全字段。</div></section>';
@@ -2862,25 +2948,146 @@ var DenglongTerminal = (function () {
       (open?"true":"false")+'"><span class="drawer-dot">○</span><span>'+esc(title)+
       '</span>'+(extra||"")+'<span class="drawer-arrow">⌄</span></button>';
   }
-  function tradeParamsHtml(){
-    var R=STRATEGY_CONFIG.risk;
-    function tpCell(k,vHtml){
-      return '<div class="tp-cell"><span class="tp-k">'+esc(k)+
-        '</span><span class="tp-v">'+vHtml+'</span></div>';
+  function leverageEditorHtml(){
+    var lev=selectedLeverage();
+    var draft=normalizeLeverage(state.leverageDraft,lev);
+    var presets=[1,2,3,5,10,20,50,125];
+    return '<div class="lev-editor" data-leverage-editor>'+
+      '<div class="lev-editor-head"><span class="lev-label">调整杠杆</span>'+
+      '<span class="lev-big" data-lev-draft>'+draft+'x</span></div>'+
+      '<input class="lev-range" id="leverage-range" type="range" min="1" max="125" step="1" value="'+draft+'" aria-label="调整杠杆">'+
+      '<div class="lev-ticks"><span>1x</span><span>25x</span><span>50x</span><span>75x</span><span>125x</span></div>'+
+      '<div class="lev-presets">'+presets.map(function(n){
+        return '<button type="button" class="lev-preset'+(n===draft?" on":"")+
+          '" data-lev-preset="'+n+'">'+n+'x</button>'; }).join("")+'</div>'+
+      '<div class="lev-custom-row"><label for="leverage-custom">自定义</label>'+
+      '<input id="leverage-custom" type="number" min="1" max="125" step="1" inputmode="numeric" value="'+draft+'">'+
+      '<span>x</span><button type="button" class="lev-confirm" data-lev-confirm>确定</button></div>'+
+      '<div class="note">占用保证金=仓位价值÷所选杠杆；仓位价值按单笔风险4U反算名义价值。'+
+      '改杠杆只改模拟占用保证金展示，不改入场、出场、单笔风险4U和盈亏计算。</div></div>';
+  }
+  function paramHelpHtml(){
+    var lev=selectedLeverage();
+    function item(title,cur,body,advice){
+      return '<p><b>'+esc(title)+'</b> <span class="tp-help-cur">当前：'+esc(cur)+'</span><br>'+
+        esc(body)+'<br>建议：'+esc(advice)+'</p>';
     }
+    var body=
+      '<p class="tp-help-title">交易参数使用说明</p>'+
+      '<p>下面按交易参数从上到下的顺序逐项说明。这里的参数只作用于模拟盘（虚拟资金），不会动你的真实账户，也不会真实下单。</p>'+
+      '<p><span class="tp-help-cur">当前默认：全仓 · '+lev+'x（默认10x）· 每单保证金20U · 单笔风险4U · '+
+      '登龙三阶出场（1.2R保本 / 2R卖40% / 3R卖30% / 尾仓保护）</span></p>'+
+      '<h4>一、仓位与杠杆</h4>'+
+      item("保证金模式（全仓 / 逐仓）","全仓",
+        "全仓是所有仓位共用一池保证金，一个仓位亏大了会吃掉别的仓位的保证金；逐仓是每个仓位单独隔离，亏完只亏这一单。当前模拟按全仓口径展示，逐仓不可选，后续接实盘时要和币安账户里的实际模式保持一致。",
+        "新手更适合逐仓，风险隔离；全仓强平价更远，但仓位之间风险联动。")+
+      item("杠杆（1~125x）",lev+"x",
+        "点杠杆行展开，滑杆、档位或自定义选1到125倍，点确定保存。仓位价值=每单保证金×杠杆；但在登龙模拟里，改杠杆只改占用保证金的展示口径（占用保证金=仓位价值÷杠杆），不改入场、出场、单笔风险4U和盈亏计算。杠杆越高，实盘里强平价越近、越容易爆仓。",
+        "10x以内较稳；调高前先想能不能承受快速回撤。")+
+      item("每单保证金（USDT）","20U",
+        "每一单按20U保证金口径展示。下面的10%/25%/50%/75%/100%百分比按钮只展示、不生效，不会按可用资金比例改仓位；登龙的仓位大小实际由单笔风险4U反算（风险÷入场到止损的距离），不是由保证金决定。",
+        "先看单笔风险4U能不能承受，保证金只是占用口径。")+
+      item("可用 / 仓位价值 / 开仓手续费 / 可开笔数","模拟口径",
+        "可用：模拟没有真实资金池，所以不编造可用余额。仓位价值：当前持仓按单笔风险反算的名义价值合计。开仓手续费：按往返成本0.2%口径计入盈亏，开仓单边未单列。可开笔数：当前不限量，按买入8条信号开单。",
+        "四格只用来看占用和成本，别当真实账户余额。")+
+      '<h4>二、风控 · 量化规则</h4>'+
+      item("开单强度","未启用",
+        "参考站用信号评分门槛筛单；登龙不用这一套：入场只看买入8条条件全过就触发，综合星级只观察、不拦单。若将来启用开单强度，相当于给综合星级加一道门槛（比如只开4星以上），那是策略改动。",
+        "先攒星级样本验证，启用需老大拍板。")+
+      item("最多持仓数","未启用（不限）",
+        "同时最多持有几个仓位，满了就不再开新仓。当前登龙仓位不限量，信号来了就开；这是控制整体暴露最直接的一道闸，但也会错过后面的信号。",
+        "样本期先不限量攒数据，启用上限需老大拍板。")+
+      item("止损模式","登龙结构失效+阶梯保护",
+        "登龙不是手动/自动锁利二选一，而是固定出场链：两根5分钟K线跌破结构位且低于入场价，整仓走；涨到1.2R把保护价抬到保本上方；2R卖40%、保护价抬到+1R；3R再卖30%；剩下尾仓用移动保护价跟随。持仓里保护价上移，就相当于利润被锁住一部分，回落触发保护价才平仓。",
+        "不用手动盯止损，盯阶段和保护价就行。")+
+      item("初始止损","单笔风险4U反算",
+        "开仓时止损放在箱底×0.996（太近时改入场价×0.997），仓位大小按这一单最多计划亏4U反算。所以登龙每单都有止损，不存在不设止损裸奔的情况；跳空穿过止损时按实际价成交，实际亏损可能超过4U。",
+        "4U是计划风险不是保证上限，跳空要预留余量。")+
+      item("早入场15m","未启用",
+        "参考站是15分钟K线涨到设定百分比就抢跑入场；登龙本来就是箱顶埋伏、触发直接进场，入场已经偏早，不再叠加抢跑。叠加会改变入场口径，样本就对不上了。",
+        "保持原入场攒样本，启用需老大拍板。")+
+      item("防买高位24h","已生效：24h涨≥15%不开",
+        "买入8条里有一条就是24小时涨幅必须小于15%，已经涨了一大波的币不追，避免接盘。这一项已经在生效，不用另外开启。",
+        "15%是原策略口径，改阈值需老大拍板。")+
+      item("单日亏损上限（熔断）","未启用",
+        "当天累计亏损达到设定数就停止开新仓，防止连续亏损时情绪化加仓。当前登龙没有这道熔断，模拟攒样本阶段不限量开单。",
+        "接实盘前建议启用，按本金5%~10%设，启用需老大拍板。")+
+      item("放量启动门槛","未启用",
+        "参考站用成交额门槛筛放量启动信号；登龙的量能只进观势台感知和异动提醒，不挡入场。门槛调低能更早抓小币，但噪声和假信号也更多。",
+        "先看异动提醒样本，启用需老大拍板。")+
+      item("单币盈利暂停","未启用",
+        "某个币盈利平仓累计达到设定单数后，只暂停这个币继续开单，其它币照常，见好就收。当前未启用；已生效的是同币开仓后4小时冷却，同一币不会连环开。",
+        "先靠4小时冷却，启用暂停需老大拍板。")+
+      item("亏损自动平仓（按时间）","未启用",
+        "参考站是持仓浮亏连续满设定小时数就市价平仓，避免死扛。登龙未启用按时间平仓；已生效的是结构失效出场和初始止损，形态走坏或跌破止损就走，不看时间。",
+        "先用结构出场验证，启用需老大拍板。")+
+      '<h4>尾注</h4>'+
+      '<p>① 关于交易：这些参数只控制模拟盘的决策与风控，自动实盘未接入，改参数不会让真实账户下单。</p>'+
+      '<p>② 关于已锁利：登龙没有单独的已锁利标记，保护价上移（1.2R保本、2R后+1R、尾仓移动保护）就是锁利，回落触发保护价才平仓。</p>'+
+      '<p>③ 关于止损：登龙每单都有初始止损和结构失效出场，不存在不设止损；但跳空时按实际价成交，亏损可能超过计划4U。</p>'+
+      '<p>④ 改完记得：点底部「保存设置」按钮，参数即时生效，无需重启。杠杆保存后只改占用保证金展示；其余未启用项改不了也不生效，启用需老大逐项拍板。</p>';
+    return '<div class="tp-help"><button type="button" class="drawer-head" data-param-help aria-expanded="'+
+      (state.drawerParamHelp?"true":"false")+'"><span class="drawer-dot">?</span><span>参数使用说明</span>'+
+      '<span class="tag watch">'+(state.drawerParamHelp?"点此收起":"点开查看")+'</span><span class="drawer-arrow">⌄</span></button>'+
+      (state.drawerParamHelp?'<div class="tp-help-body" data-param-help-body>'+body+'</div>':"")+
+      '</div>';
+  }
+  function tradeParamsHtml(){
+    var R=STRATEGY_CONFIG.risk,lev=selectedLeverage(),led=ledgerLoad();
+    var open=led.positions.filter(function(p){return p.status==="open";});
+    var notional=open.reduce(function(a,p){return a+positionNotionalUsdt(p);},0);
+    var occupied=totalOccupiedMarginUsdt(open,lev);
+    function tpCell(k,vHtml,cls){
+      return '<div class="tp-cell"><span class="tp-k">'+esc(k)+
+        '</span><span class="tp-v '+(cls||"")+'">'+vHtml+'</span></div>';
+    }
+    function offCell(k){ return tpCell(k,"未启用","tp-off"); }
+    var gear='<svg class="tp-lev-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>';
+    var pcts=[10,25,50,75,100].map(function(n){
+      return '<button type="button" class="tp-pct" disabled aria-disabled="true" title="只展示，不生效">'+n+'%</button>';
+    }).join("");
     return '<section class="card tradeparams" data-pos="params">'+
-      drawerHeadHtml("params","交易参数",'<span class="tag watch">只读</span>')+
+      drawerHeadHtml("params","交易参数",'<span class="tag watch">杠杆可调 · 其余只读</span>')+
       (state.drawerParams?'<div class="drawer-body" data-drawer-body="params"><div class="tp-grid">'+
       '<div class="tp-cell"><span class="tp-k">保证金模式</span>'+
       '<span class="tp-modes"><span class="tp-mode on">全仓</span>'+
-      '<span class="tp-mode">逐仓</span></span></div>'+
-      tpCell("杠杆",R.leverage+"x")+
+      '<span class="tp-mode" aria-disabled="true">逐仓</span></span></div>'+
+      '<button type="button" class="tp-cell tp-lev-btn" data-leverage-toggle aria-expanded="'+
+      (state.drawerLeverage?"true":"false")+'"><span class="tp-k">杠杆</span>'+
+      '<span class="tp-v tp-lev-val">'+lev+'x'+gear+'</span></button>'+
+      '</div>'+(state.drawerLeverage?leverageEditorHtml():"")+
+      '<div class="tp-cell tp-wide" style="display:block;margin-top:8px">'+
+      '<div class="tp-margin-main"><span class="tp-k">每单保证金</span>'+
+      '<span class="tp-margin-val">'+R.margin_usdt+' <small>USDT</small></span></div>'+
+      '<div class="tp-pcts">'+pcts+'</div>'+
+      '<div class="note">每单保证金按我们20U口径只展示；百分比按钮只展示、不生效，不按余额比例改仓位。</div></div>'+
+      '<div class="tp-four">'+
+      '<span><span class="k">可用</span><span class="v">模拟无资金池</span></span>'+
+      '<span><span class="k">仓位价值</span><span class="v">'+notional.toFixed(1)+'U</span></span>'+
+      '<span><span class="k">开仓手续费</span><span class="v">往返'+(R.cost_pct*100)+'%</span></span>'+
+      '<span><span class="k">可开笔数</span><span class="v">不限</span></span></div>'+
+      '<div class="note">四格口径：可用不编造余额；仓位价值=当前'+open.length+
+      '仓按单笔风险反算名义价值合计，占用保证金'+occupied.toFixed(1)+'U=仓位价值÷'+lev+
+      '倍杠杆；手续费按往返成本口径，开仓单边未单列；可开笔数当前不限量。</div>'+
+      '<div class="tp-grid" style="margin-top:8px">'+
+      offCell("开单强度")+offCell("最多持仓数")+
+      tpCell("止损模式","结构失效+保护阶梯")+
+      tpCell("初始止损","箱底×"+STRATEGY_CONFIG.entry.stop_box_ratio)+
+      offCell("早入场15m")+offCell("防买高位24h")+
+      offCell("单日亏损上限")+offCell("放量启动门槛")+
+      offCell("单币盈利暂停")+offCell("亏损自动平仓")+
       tpCell("单笔风险",R.risk_usdt+"U")+
-      tpCell("单笔保证金",R.margin_usdt+"U")+
       tpCell("往返成本",(R.cost_pct*100)+"%")+
       tpCell("同币冷却",(STRATEGY_CONFIG.gate.cooldown_ms/3600000)+"小时")+
-      '</div><div class="note">策略参数只读，改参数需老大拍板；'+
-      '只模拟，不真实下单。</div></div>':"")+'</section>';
+      tpCell("单笔保证金",R.margin_usdt+"U")+
+      '</div>'+paramHelpHtml()+
+      '<div class="note">逐仓不可选：当前按模拟全仓口径，后续实盘再议。'+
+      '未启用项不编造数值、不做假输入生效，启用需老大逐项拍板。'+
+      '策略参数只读，改参数需老大拍板；杠杆仅为展示设置。只模拟，不真实下单。</div>'+
+      (Date.now()-(state.paramSavedAt||0)<2000?
+        '<button type="button" class="tp-save saved" data-save-settings>已保存 ✓ 参数即时生效</button>':
+        '<button type="button" class="tp-save" data-save-settings>保存设置</button>')+
+      '</div>':"")+'</section>';
   }
   function positionsHtml(){
     if(state.posTab==="entries"){ state.posTab="open"; state.drawerEntries=true; }
@@ -2966,7 +3173,7 @@ var DenglongTerminal = (function () {
       ["箱体","已收盘15m最近"+B.window_15m+"根内最长区间≥"+B.min_len+"根，收盘极差≤"+B.max_close_range_pct+"%，触顶≥"+B.min_touch+"次"],
       ["买入8条件","非大涨<"+E.max_chg24_pct+"% · 贴箱顶下方"+Math.round((1-E.near_top_low_ratio)*100)+"%内 · 5m收阳 · 5m不走弱 · 站稳MA"+E.ma_period+"×"+E.ma_ratio+" · 低位箱底≤"+E.low_days+"日低×"+E.low_ratio.toFixed(2)+" · 未突破箱顶×"+E.breakout_ratio+"（加箱体成立共8条，全过才开）"],
       ["入场","8条件全过触发直接进场 · 同币冷却"+(G.cooldown_ms/3600000)+"小时 · 入场滞后/现价偏离只记录不拦截"],
-      ["仓位风险","单笔计划亏损"+R.risk_usdt+"U · 保证金口径"+R.margin_usdt+"U · "+R.leverage+"倍 · 往返费用"+(R.cost_pct*100)+"% · 止损箱底×"+E.stop_box_ratio+"，太近改入场×"+E.stop_fallback_ratio],
+      ["仓位风险","单笔计划亏损"+R.risk_usdt+"U · 保证金口径"+R.margin_usdt+"U · 基准杠杆"+R.leverage+"倍（页面可选1-125倍，只改占用保证金展示） · 往返费用"+(R.cost_pct*100)+"% · 止损箱底×"+E.stop_box_ratio+"，太近改入场×"+E.stop_fallback_ratio],
       ["结构失效","未分批时连续"+X.struct_confirm+"根5m收盘低于箱体下四分之一−"+X.struct_buffer_r+"R且低于入场，全卖"],
       [X.arm_r+"R","到入场+"+X.arm_r+"R不卖，保护价抬到入场+"+X.arm_protect_r+"R"],
       [X.tp1_r+"R","卖"+Math.round(X.tp1_portion*100)+"%，保护价抬到入场+"+X.tp1_protect_r+"R"],
@@ -3081,8 +3288,7 @@ var DenglongTerminal = (function () {
       return c.getFullYear()===d.getFullYear()&&c.getMonth()===d.getMonth()&&
         c.getDate()===d.getDate();
     }).reduce(function(a,p){return a+p.pnl_usdt;},0);
-    var occupied=positions.filter(function(p){return p.status==="open";})
-      .reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
+    var occupied=totalOccupiedMarginUsdt(positions);
     return {total_pnl_usdt:realized+(ps.float_usdt||0),
       realized_usdt:realized,float_usdt:ps.float_usdt,float_r:ps.float_r,
       today_pnl_usdt:todayRealized+(ps.float_usdt||0),
@@ -3519,8 +3725,7 @@ var DenglongTerminal = (function () {
   function accountCoreHtml(){
     var led=ledgerLoad(),st=stats(led.positions);
     var ps=positionSummary(led.positions,state.prices);
-    var occupied=led.positions.filter(function(p){return p.status==="open";})
-      .reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
+    var occupied=totalOccupiedMarginUsdt(led.positions,selectedLeverage(led));
     return '<section class="card hero" data-home="account"><div class="sec-head">'+
       '<h2>'+ACCOUNT_NAME+' · '+LEDGER_NAME+'</h2>'+
       '<button class="more" data-goto="home:positions:stats">账本统计 ›</button></div>'+
@@ -3792,8 +3997,7 @@ var DenglongTerminal = (function () {
     var rk=riskStatus(led.positions,state.prices,led,now);
     var entries=ledgerEntries(led.positions).slice(0,5);
     var triggers=pendingTriggers(led.positions,state.prices).slice(0,8);
-    var occupied=led.positions.filter(function(p){return p.status==="open";})
-      .reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
+    var occupied=totalOccupiedMarginUsdt(led.positions,selectedLeverage(led));
     function grid(cells){ return '<div class="statebar">'+cells.join("")+'</div>'; }
     var html='<section class="card"><h2>状态监控 · 策略</h2>'+grid([
       stateCell("策略",STRATEGY_CONFIG.strategy_name+" "+STRATEGY_CONFIG.version),
@@ -4037,6 +4241,50 @@ var DenglongTerminal = (function () {
         if(k==="params")state.drawerParams=!state.drawerParams;
         else state.drawerEntries=!state.drawerEntries;
         render(); }; });
+    function syncLeverageEditor(source){
+      var draft=normalizeLeverage(state.leverageDraft,selectedLeverage());
+      state.leverageDraft=draft;
+      app.querySelectorAll("[data-lev-draft]").forEach(function(el){
+        el.textContent=draft+"x"; });
+      var range=document.getElementById("leverage-range");
+      if(range&&source!=="range")range.value=draft;
+      var custom=document.getElementById("leverage-custom");
+      if(custom&&source!=="custom")custom.value=draft;
+      app.querySelectorAll("[data-lev-preset]").forEach(function(b){
+        b.classList.toggle("on",parseInt(b.getAttribute("data-lev-preset"),10)===draft); });
+    }
+    app.querySelectorAll("[data-leverage-toggle]").forEach(function(b){
+      b.onclick=function(){
+        state.drawerLeverage=!state.drawerLeverage;
+        if(state.drawerLeverage)state.leverageDraft=selectedLeverage();
+        render(); }; });
+    app.querySelectorAll("[data-lev-preset]").forEach(function(b){
+      b.onclick=function(){
+        state.leverageDraft=normalizeLeverage(b.getAttribute("data-lev-preset"),selectedLeverage());
+        syncLeverageEditor("preset"); }; });
+    var levRange=document.getElementById("leverage-range");
+    if(levRange)levRange.oninput=function(){
+      state.leverageDraft=normalizeLeverage(levRange.value,selectedLeverage());
+      syncLeverageEditor("range"); };
+    var levCustom=document.getElementById("leverage-custom");
+    if(levCustom)levCustom.oninput=function(){
+      if(levCustom.value==="")return;
+      state.leverageDraft=normalizeLeverage(levCustom.value,selectedLeverage());
+      syncLeverageEditor("custom"); };
+    app.querySelectorAll("[data-lev-confirm]").forEach(function(b){
+      b.onclick=function(){
+        var custom=document.getElementById("leverage-custom");
+        setLeverage(custom&&custom.value!==""?custom.value:state.leverageDraft);
+        state.drawerLeverage=false;
+        render(); }; });
+    app.querySelectorAll("[data-save-settings]").forEach(function(b){
+      b.onclick=function(){
+        var custom=document.getElementById("leverage-custom");
+        saveSettings(custom&&custom.value!==""?custom.value:null);
+        render();
+        setTimeout(function(){ state.paramSavedAt=0; render(); },2000); }; });
+    app.querySelectorAll("[data-param-help]").forEach(function(b){
+      b.onclick=function(){ state.drawerParamHelp=!state.drawerParamHelp; render(); }; });
     app.querySelectorAll("[data-iv]").forEach(function(b){
       b.onclick=function(){ state.detailIv=b.getAttribute("data-iv");
         loadDetail(); }; });
@@ -4256,7 +4504,10 @@ var DenglongTerminal = (function () {
     closedHtml:closedHtml,entriesHtml:entriesHtml,ledgerStatsHtml:ledgerStatsHtml,
     posCard:posCard,accountHtml:accountHtml,equitySeries:equitySeries,
     posAccountHtml:posAccountHtml,autoSimBarHtml:autoSimBarHtml,openPositionsHtml:openPositionsHtml,posSlotHtml:posSlotHtml,emptySlotHtml:emptySlotHtml,slotStageLabel:slotStageLabel,drawerHeadHtml:drawerHeadHtml,
-    autoSimStatus:autoSimStatus,tradeParamsHtml:tradeParamsHtml,
+    autoSimStatus:autoSimStatus,tradeParamsHtml:tradeParamsHtml,leverageEditorHtml:leverageEditorHtml,paramHelpHtml:paramHelpHtml,
+    normalizeLeverage:normalizeLeverage,selectedLeverage:selectedLeverage,setLeverage:setLeverage,saveSettings:saveSettings,
+    positionNotionalUsdt:positionNotionalUsdt,positionOccupiedMarginUsdt:positionOccupiedMarginUsdt,
+    totalOccupiedMarginUsdt:totalOccupiedMarginUsdt,
     drawEquityCurve:drawEquityCurve,UI_VERSION:UI_VERSION,
     MAJOR_SYMBOLS:MAJOR_SYMBOLS,majorScore:majorScore,majorFromRows:majorFromRows,
     refreshMajors:refreshMajors,majorsHtml:majorsHtml,detailHtml:detailHtml,
@@ -4272,7 +4523,7 @@ var DenglongTerminal = (function () {
       state.classOk=null; state.classCheckedAt=null;
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
-      state.homeTab="market"; state.featuredTab="pump"; state.drawerParams=false; state.drawerEntries=false; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
+      state.homeTab="market"; state.featuredTab="pump"; state.drawerParams=false; state.drawerEntries=false; state.drawerLeverage=false; state.leverageDraft=null; state.drawerParamHelp=false; state.paramSavedAt=0; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
 if(typeof window!=="undefined")window.DenglongTerminal=DenglongTerminal;
