@@ -596,7 +596,8 @@ button:active{transform:none!important}
  color:var(--mut);font-size:16px;line-height:1;cursor:pointer;padding:0;
  touch-action:manipulation}
 
-/* V5.3 首页照参考图：顶栏+AUTO+状态行紧跟四方块，KPI/主流币移出首页 */
+/* V5.3 首页照参考图：顶栏+AUTO+状态行，KPI移出首页；V5.5 主流币独立监控放顶部栏下方、四方块上方 */
+section[data-home="core-majors"]{margin:8px 0 0}
 .top{padding:8px 0 8px;background:rgba(10,13,18,.97);backdrop-filter:blur(8px)}
 .toprow{align-items:flex-start}
 .brand{gap:10px;align-items:center}
@@ -652,6 +653,38 @@ button:active{transform:none!important}
  .mtable .mrow{min-height:60px;padding:8px 6px}
  .mrow .mpx,.mrow .mchg,.mrow .mflow{font-size:12.5px}
 }
+
+/* V5.4 仓位展示按擒龙台币安模拟盘：仓位卡列表+字段网格+交易明细时间线，只借展示格式，口径按登龙模拟账本 */
+.poscardlist{display:grid;gap:10px;margin-top:10px}
+.possimcard{margin:0;padding:12px;border-radius:14px;background:var(--panel2)}
+.possimcard .psc-no{color:var(--mut);font-size:11px;font-weight:600;margin-bottom:5px}
+.psc-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 14px;margin-top:13px}
+.psc-field{min-width:0}
+.psc-field .k{display:block;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psc-field .v{display:block;margin-top:2px;font-size:14px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.psc-field .sub{display:block;margin-top:1px;color:var(--mut);font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
+.psc-field.wide{grid-column:1/-1}
+.psc-field.wide .v{font-size:12px;font-weight:600;color:var(--mut);line-height:1.55}
+.possimcard .slot.empty-slot{min-height:0}
+.slot.empty-slot.posempty-wide{min-height:76px}
+.postimeline{margin-top:13px;padding-top:11px;border-top:1px dashed rgba(201,164,92,.28)}
+.ptl-head{color:var(--gold);font-size:12px;font-weight:800;margin-bottom:8px}
+.ptl{list-style:none;margin:0;padding:0}
+.ptl-node{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);gap:9px;padding:0 0 12px}
+.ptl-node:last-child{padding-bottom:2px}
+.ptl-node:before{content:"";position:absolute;left:6px;top:15px;bottom:-1px;width:2px;background:rgba(139,148,167,.28)}
+.ptl-node:last-child:before{display:none}
+.ptl-node.done:before{background:rgba(201,164,92,.65)}
+.ptl-dot{position:relative;z-index:1;width:12px;height:12px;margin-top:2px;border-radius:50%;border:2px solid rgba(139,148,167,.55);background:var(--panel2)}
+.ptl-node.done .ptl-dot{border-color:var(--gold);background:var(--gold);box-shadow:0 0 8px rgba(201,164,92,.55)}
+.ptl-node.todo{opacity:.52}
+.ptl-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.ptl-row b{font-size:13px;white-space:nowrap}
+.ptl-node.done .ptl-row b{color:var(--gold)}
+.ptl-time{color:var(--mut);font-size:11px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptl-detail{margin-top:2px;color:var(--mut);font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:560px){.psc-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+ .psc-field .v{font-size:13.5px}.ptl-time{font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -666,7 +699,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v5.3"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v5.5"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -3124,7 +3157,7 @@ var DenglongTerminal = (function () {
       ' · 买入8条全过触发直接进场</div>'+
       '<div class="meta">event '+esc(p.event_id)+
       (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+
-      ' · 点仓位格展开此详情卡</div></div>';
+      ' · 点仓位卡展开此详情卡</div></div>';
   }
   function cell(k,v){
     return '<span><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></span>';
@@ -3142,19 +3175,131 @@ var DenglongTerminal = (function () {
       return xp.arm_r+"R保本 · 待"+xp.tp1_r+"R";
     return "未分批 · 待"+(xp.arm_r!=null?xp.arm_r+"R保本":xp.tp1_r+"R");
   }
-  function posSlotHtml(p,idx){
-    var price=state.prices[p.symbol],f=floatPnl(p,price);
-    var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
-    return '<div class="slot" data-sym="'+esc(p.symbol)+'" data-slot="'+(idx+1)+'">'+
-      '<div class="slot-no">仓位 '+(idx+1)+'</div>'+
-      '<div class="slot-sym">'+avatarHtml(p.symbol,true)+'<span class="sym">'+esc(baseSym(p.symbol))+'</span>'+
-      '<span class="tag held">持仓中</span><span class="tag long">做多</span>'+
-      pumpTagHtml(p.symbol)+'</div>'+
-      '<div class="slot-pnl '+cls(f?f.usdt:null)+'">'+
-      (f?fmtU(f.usdt)+' <small>'+fmtPct(pnlRate)+' · '+fmtR(f.r)+'</small>':"— 等行情")+'</div>'+
-      '<div class="slot-meta">阶段 '+esc(slotStageLabel(p))+'<br>现价 '+
-      fmtPx(price)+' · 开仓 '+fmtPx(p.entry)+'<br>点格子看详情</div></div>';
+  /* V5.4 交易明细时间线（照擒龙台模拟盘展示格式）：开仓→1.2R保本→
+   * 2R卖40%→3R卖30%→尾仓保护。已达/未达按账本事件与阶段真实判定；
+   * 时间只用账本事件 at（开仓用 opened_at/开仓事件），已达但无事件
+   * 记录标「时间暂无记录」，不编时间；未达灰显并给规则触发价。 */
+  function posTimelineNodes(p){
+    var xp=exitParams(p),evs=p.events||[];
+    function ev(type){ for(var i=0;i<evs.length;i++)
+      if(evs[i].type===type)return evs[i]; return null; }
+    var armR=xp.arm_r!=null?xp.arm_r:1.2;
+    var evOpen=ev("open"),evArm=ev("arm"),evTp1=ev("tp1"),evTp2=ev("tp2");
+    var stage=p.stage||0;
+    var armDone=!!evArm||stage>=1||
+      (p.highest!=null&&p.entry&&p.r&&p.highest>=p.entry+armR*p.r);
+    function sellDetail(e,portion,fallbackRemain){
+      var po=e&&e.portion!=null?e.portion:portion;
+      var rem=e&&e.remaining_after!=null?e.remaining_after:fallbackRemain;
+      return "卖"+Math.round(po*100)+"% @ "+
+        fmtPx(e&&e.price!=null?e.price:null)+" · 剩余"+Math.round(rem*100)+"%";
+    }
+    return [
+      {key:"open",label:"开仓",done:true,
+        at:evOpen&&evOpen.at!=null?evOpen.at:(p.opened_at!=null?p.opened_at:null),
+        detail:"入场价 "+fmtPx(p.entry)+" · 止损 "+fmtPx(p.stop)},
+      {key:"arm",label:armR+"R保本",done:armDone,
+        at:evArm&&evArm.at!=null?evArm.at:null,
+        detail:armDone?"保护价抬到 "+fmtPx(evArm?
+            (evArm.protect_price!=null?evArm.protect_price:evArm.price):
+            p.entry+(xp.arm_protect_r||0)*p.r)+"（不卖）":
+          "待触发 @ "+fmtPx(p.entry+armR*p.r)+"（不卖，保护抬到保本上方）"},
+      {key:"tp1",label:xp.tp1_r+"R卖"+Math.round(xp.tp1_portion*100)+"%",
+        done:!!evTp1||stage>=1,at:evTp1&&evTp1.at!=null?evTp1.at:null,
+        detail:(evTp1||stage>=1)?sellDetail(evTp1,xp.tp1_portion,1-xp.tp1_portion):
+          "待触发 @ "+fmtPx(p.entry+xp.tp1_r*p.r)},
+      {key:"tp2",label:xp.tp2_r+"R卖"+Math.round(xp.tp2_portion*100)+"%",
+        done:!!evTp2||stage>=2,at:evTp2&&evTp2.at!=null?evTp2.at:null,
+        detail:(evTp2||stage>=2)?sellDetail(evTp2,xp.tp2_portion,
+            1-xp.tp1_portion-xp.tp2_portion):
+          "待触发 @ "+fmtPx(p.entry+xp.tp2_r*p.r)},
+      {key:"tail",label:"尾仓保护",done:stage>=2,
+        at:evTp2&&evTp2.at!=null?evTp2.at:null,
+        detail:stage>=2?"尾仓保护中 · 当前保护价 "+fmtPx(protectOf(p)):
+          xp.tp2_r+"R卖"+Math.round(xp.tp2_portion*100)+"%后启动 · 剩余尾仓移动保护"}
+    ];
   }
+  function posTimelineHtml(p){
+    var nodes=posTimelineNodes(p);
+    return '<div class="postimeline" data-pos-timeline>'+
+      '<div class="ptl-head">交易明细时间线</div><ol class="ptl">'+
+      nodes.map(function(n){
+        var time=n.done?(n.at!=null?fmtTime(n.at):"已达到 · 时间暂无记录"):"未达到";
+        return '<li class="ptl-node '+(n.done?"done":"todo")+'" data-tl="'+n.key+'">'+
+          '<span class="ptl-dot"></span><span class="ptl-main">'+
+          '<span class="ptl-row"><b>'+esc(n.label)+'</b>'+
+          '<span class="ptl-time">'+esc(time)+'</span></span>'+
+          '<span class="ptl-detail">'+esc(n.detail)+'</span></span></li>';
+      }).join("")+'</ol></div>';
+  }
+  function pscField(k,v,sub,wide){
+    return '<span class="psc-field'+(wide?" wide":"")+'"><span class="k">'+esc(k)+
+      '</span><span class="v">'+esc(v)+'</span>'+
+      (sub?'<span class="sub">'+esc(sub)+'</span>':"")+'</span>';
+  }
+  /* V5.4 仓位卡照擒龙台币安模拟盘：头图标/多/阶段/持仓中/浮盈U+ROE，
+   * Binance式字段网格，卡下交易明细时间线。口径全按登龙模拟账本：
+   * 持仓量=单笔风险÷R×剩余比例，仓位价值=剩余持仓量×标记价格
+   * （无行情按开仓价估算并标注），保证金=仓位价值÷所选杠杆，
+   * ROE=浮盈÷保证金，浮盈含已分批实现并扣往返成本。 */
+  function posSimCardHtml(p,idx){
+    var price=state.prices[p.symbol];
+    var m=positionDetailMetrics(p,price),f=m.float;
+    var snap=p.entry_snapshot||{};
+    var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
+    var stage=slotStageLabel(p);
+    var stars=snap.combined_stars!=null?
+      starsText(snap.combined_stars)+" "+snap.combined_stars+"星":"暂无";
+    var starsSub=snap.combined_stars!=null?
+      "信心"+(snap.confidence_score==null?"—":snap.confidence_score)+
+      "分 · 共振"+(snap.resonance_score==null?"—":snap.resonance_score)+
+      "分 · 只观察不拦单":"综合星暂无记录 · 只观察不拦单";
+    var basis="低位箱体贴箱顶，距箱顶 "+
+      (snap.dist_to_box_top_pct==null?"—":snap.dist_to_box_top_pct.toFixed(2)+"%")+
+      " · 箱长 "+(p.box_len||"—")+"根 · 币池排名 "+(p.pool_rank||"—")+
+      " · 入场时24h "+fmtPct(snap.change_pct_24h)+" · 买入8条全过触发直接进场";
+    return '<div class="pos possimcard" data-sym="'+esc(p.symbol)+
+      '" data-pos-card data-slot="'+(idx+1)+'">'+
+      '<div class="psc-no">仓位 '+(idx+1)+'</div>'+
+      '<div class="pd-head"><span class="pd-title">'+avatarHtml(p.symbol)+
+      '<span class="sym">'+esc(baseSym(p.symbol))+'</span>'+
+      '<span class="pair">/USDT</span><span class="tag perp">永续</span>'+
+      pumpTagHtml(p.symbol)+'</span>'+
+      '<span class="pd-pnl '+cls(f?f.usdt:null)+'">'+
+      '<span class="pd-pnl-u">'+(f&&isFinite(f.usdt)?fmtMoneyU(f.usdt,true):"— 等行情")+'</span>'+
+      '<span class="pd-roe">ROE '+(m.roe_pct==null?"—":fmtPct(m.roe_pct))+
+      (f&&isFinite(f.r)?" · "+fmtR(f.r):"")+'</span></span></div>'+
+      '<div class="pd-tags"><span class="tag pd-long">多</span>'+
+      '<span class="tag long">做多</span>'+
+      '<span class="tag pd-lev">'+m.leverage+'x</span>'+
+      '<span class="tag pd-cross">全仓</span>'+
+      '<span class="tag watch">'+esc(stage)+'</span>'+
+      '<span class="tag held">持仓中</span>'+
+      (m.locked?'<span class="tag locked">◆已锁利</span>':"")+'</div>'+
+      '<div class="psc-fields" data-pos-fields>'+
+      pscField("入场价",fmtPx(p.entry),"开仓价 · 信号5m收盘价")+
+      pscField("现价（标记）",fmtPx(price),
+        price==null?"现价暂无，等行情":"涨跌 "+fmtPct(pnlRate))+
+      pscField("止损",fmtPx(p.stop),m.locked?"已锁利":"初始止损")+
+      pscField("保护价",fmtPx(m.protect_price),stage)+
+      pscField("下一阶触发",nextTrigger(p),"剩余仓位 "+
+        (p.remaining==null?"—":(p.remaining*100).toFixed(0)+"%"))+
+      pscField("持仓量",fmtQty(m.remaining_qty),
+        "剩余"+(p.remaining==null?"—":(p.remaining*100).toFixed(0)+"%")+
+        " · 初始数量"+fmtQty(m.initial_qty))+
+      pscField("保证金",fmtMoneyU(m.margin_usdt),
+        "占用保证金=仓位价值÷"+m.leverage+"x")+
+      pscField("仓位价值",fmtMoneyU(m.notional_usdt),
+        m.value_price_is_entry?"无行情按开仓价估算":"剩余持仓量×标记价格")+
+      pscField("开仓时间",fmtTime(p.opened_at)||"—","")+
+      pscField("持仓时长",holdText(p.opened_at),"")+
+      pscField("综合星",stars,starsSub)+
+      pscField("入场依据",basis,"",true)+
+      '</div>'+posTimelineHtml(p)+
+      '<div class="meta">点仓位卡看详情 · event '+esc(p.event_id)+
+      (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+'</div></div>';
+  }
+  function posSlotHtml(p,idx){ return posSimCardHtml(p,idx); }
   function emptySlotHtml(idx,text){
     return '<div class="slot empty-slot" data-empty-slot="'+(idx+1)+'">'+
       '<div class="slot-no">仓位 '+(idx+1)+'</div><div class="plus">+</div>'+
@@ -3168,11 +3313,16 @@ var DenglongTerminal = (function () {
     var occupied=totalOccupiedMarginUsdt(open,selectedLeverage(led));
     var slots;
     if(open.length){
-      slots=open.map(posSlotHtml).join("")+
-        emptySlotHtml(open.length,"空仓位 · 等待信号开单");
+      slots='<div class="poscardlist" data-pos-cards>'+
+        open.map(posSimCardHtml).join("")+
+        emptySlotHtml(open.length,"空仓位 · 等待信号开单")
+          .replace('class="slot empty-slot"',
+            'class="slot empty-slot posempty-wide"')+'</div>';
     }else{
-      slots=[0,1,2,3].map(function(i){
-        return emptySlotHtml(i,"空仓位 · 等待信号开单"); }).join("");
+      slots='<div class="slotgrid">'+[0,1,2,3].map(function(i){
+        return emptySlotHtml(i,"空仓位 · 等待信号开单"); }).join("")+'</div>'+
+        '<div class="note">当前空仓，没有持仓仓位；等买入8条信号出现，'+
+        '终端会按规则自动模拟开仓，仓位卡会一张张列在这里。</div>';
     }
     return '<section class="card hero"><div class="poshead">'+
       '<h2>当前持仓（模拟）</h2><span class="slotcount">'+open.length+' 个仓位</span></div>'+
@@ -3183,9 +3333,10 @@ var DenglongTerminal = (function () {
       kpi("占用保证金",occupied.toFixed(1)+"U","仓位价值÷"+selectedLeverage(led)+"倍杠杆")+
       kpi("单笔风险",STRATEGY_CONFIG.risk.risk_usdt+"U",
         "展示杠杆"+selectedLeverage(led)+"倍 · 保证金口径"+STRATEGY_CONFIG.risk.margin_usdt+"U")+
-      '</div><div class="slotgrid">'+slots+'</div>'+
-      '<div class="note">仓位不限量，按买入8条信号开单；空格只是等待示意，'+
-      '不是仓位上限。点仓位格展开详情卡，看持仓量/保证金/标记价格/止损保护全字段。</div></section>';
+      '</div>'+slots+
+      '<div class="note">仓位不限量，按买入8条信号开单；空仓位虚线格只是等待示意，'+
+      '不是仓位上限。仓位卡照擒龙台模拟盘展示，口径按登龙模拟账本；'+
+      '点仓位卡展开详情卡，看持仓量/保证金/标记价格/止损保护全字段。</div></section>';
   }
   function ledgerStatsHtml(){
     return accountHtml();
@@ -3255,7 +3406,7 @@ var DenglongTerminal = (function () {
     var closedN=series.length-1;
     var pillCls=cls(ak.today_pnl_usdt);
     return '<section class="card posacct" data-pos="account">'+
-      '<div class="posacct-main"><div><div class="posacct-title">模拟账户总盈亏</div>'+
+      '<div class="posacct-main"><div><div class="posacct-title">资产概览 · 模拟账户总盈亏</div>'+
       '<div class="posacct-big '+cls(ak.total_pnl_usdt)+'">≈ '+fmtU(ak.total_pnl_usdt)+
       '</div><span class="posacct-pill '+pillCls+'">今日 '+
       fmtU(ak.today_pnl_usdt)+'</span>'+
@@ -4364,7 +4515,7 @@ var DenglongTerminal = (function () {
   function homeHtml(){
     var now=Date.now(),led=ledgerLoad();
     var html="";
-    /* V5.3 首页照图：顶栏后紧跟四方块；KPI在持仓账户卡，连接状态在顶栏状态行 */
+    /* V5.5 首页顺序：顶栏→状态行→主流币横滑→四方块→搜索→列表；KPI不在首页 */
     /* 四方块标签：行情 / 精选 / 暴涨 / 持仓（老大下令照参考图，依次） */
     var surgeList=homeSurgeList(state.pool);
     var heldHome=heldMap();
@@ -4384,6 +4535,7 @@ var DenglongTerminal = (function () {
     var homeTabs=[["market","行情",0],["signals","精选",riskList.length],
       ["surge","暴涨",surgeList.length],["positions","持仓",openPos.length]];
     if(!homeTabs.some(function(t){return t[0]===state.homeTab;}))state.homeTab="market";
+    html+=majorsHtml();
     html+='<div class="homeblocks" data-home="hometabs" role="tablist">'+
       homeTabs.map(function(t){
         return '<button data-home-tab="'+t[0]+'" role="tab" aria-label="'+t[1]+'" class="'+
@@ -4466,7 +4618,7 @@ var DenglongTerminal = (function () {
           '<button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button>'+
           '<span class="surge-sub">'+esc(sub)+'</span></div>';
       }).join("");
-      html+='<div class="hometab-body">'+majorsHtml()+
+      html+='<div class="hometab-body">'+
         '<section class="card hero" data-home="surge">'+
         '<div class="sec-head"><h2>暴涨榜 <span class="tag watch">24h涨幅口径</span></h2></div>'+
         (surgeRows||'<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
@@ -5074,7 +5226,7 @@ var DenglongTerminal = (function () {
     closedHtml:closedHtml,entriesHtml:entriesHtml,dealRowHtml:dealRowHtml,
     dealLocked:dealLocked,dealReason:dealReason,ledgerStatsHtml:ledgerStatsHtml,
     posCard:posCard,positionDetailMetrics:positionDetailMetrics,fmtQty:fmtQty,accountHtml:accountHtml,equitySeries:equitySeries,
-    posAccountHtml:posAccountHtml,autoSimBarHtml:autoSimBarHtml,openPositionsHtml:openPositionsHtml,posSlotHtml:posSlotHtml,emptySlotHtml:emptySlotHtml,slotStageLabel:slotStageLabel,drawerHeadHtml:drawerHeadHtml,
+    posAccountHtml:posAccountHtml,autoSimBarHtml:autoSimBarHtml,openPositionsHtml:openPositionsHtml,posSlotHtml:posSlotHtml,posSimCardHtml:posSimCardHtml,posTimelineNodes:posTimelineNodes,posTimelineHtml:posTimelineHtml,emptySlotHtml:emptySlotHtml,slotStageLabel:slotStageLabel,drawerHeadHtml:drawerHeadHtml,
     autoSimStatus:autoSimStatus,tradeParamsHtml:tradeParamsHtml,leverageEditorHtml:leverageEditorHtml,paramHelpHtml:paramHelpHtml,
     normalizeLeverage:normalizeLeverage,selectedLeverage:selectedLeverage,setLeverage:setLeverage,saveSettings:saveSettings,
     positionNotionalUsdt:positionNotionalUsdt,positionOccupiedMarginUsdt:positionOccupiedMarginUsdt,
