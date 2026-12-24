@@ -156,6 +156,71 @@ canvas{width:100%;height:280px;display:block;background:#0d1119;border-radius:10
 }
 @media(max-width:560px){.brand h1{font-size:18px}.brand h1 .desk{font-size:13px}.sysstate .clock{display:none}}
 @media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}.statebar{grid-template-columns:repeat(5,1fr)}}
+
+/* V2.4 紧凑密度（层级锁定不动，按擒龙台密度调尺寸比例；375px基准） */
+:root{--gold:#c9a45c;--gold-dim:#57451f;--radius:10px;--gap:8px;--fs:12.5px;--fs-sub:11px;--fs-kpi:15px;--card-pad:10px;--row-h:38px}
+html,body{font-size:var(--fs);line-height:1.4;background:
+ radial-gradient(620px 300px at 12% -6%,rgba(35,78,118,.34),transparent 62%),
+ radial-gradient(520px 260px at 88% -4%,rgba(96,74,28,.22),transparent 60%),
+ radial-gradient(700px 420px at 50% 112%,rgba(24,58,66,.26),transparent 62%),var(--bg);
+ background-attachment:fixed}
+.wrap{padding:6px 8px calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
+.top{padding:4px 0 4px;background:rgba(10,13,18,.92);backdrop-filter:blur(6px)}
+.brand{gap:7px}.dragon{flex-basis:28px;width:28px;height:28px;font-size:15px;box-shadow:0 0 10px rgba(201,164,92,.25)}
+.brand h1{font-size:15px}.brand h1 .desk{font-size:12px;margin-left:5px;color:var(--mut)}
+.brand .slogan{display:none}
+.sysstate{gap:6px;font-size:11px}.refreshbtn{min-height:36px;padding:4px 9px;font-size:12px}
+.status{font-size:10.5px;margin-top:2px;gap:2px 9px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.connline{font-size:10.5px;margin:5px 2px 0;gap:2px 9px}
+.card{padding:var(--card-pad);margin:var(--gap) 0;background:rgba(18,22,31,.9)}
+.card h2{font-size:13px;margin-bottom:6px}.core-grid .card h2{font-size:14px}
+.sec-head .more{min-height:36px;padding:6px 0;font-size:11.5px}
+.kpi4{grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0}
+.kpi4 .kpi{padding:6px 7px;border-radius:10px;min-height:56px}
+.kpi4 .kpi .k{font-size:10px}
+.kpi4 .kpi .v{font-size:clamp(12px,4.1vw,var(--fs-kpi));line-height:1.25;margin-top:1px}
+.kpi4 .kpi .s{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.core-grid{gap:8px;margin:8px 0}
+.possum3{margin:2px 0 2px}.possum3 .n{font-size:18px}.possum3 .k{font-size:10.5px}
+.minipos{min-height:var(--row-h);padding:5px 2px;gap:1px 8px}
+.minipos .sym{font-size:13.5px}.minipos .sub2{font-size:10.5px}
+.minipos .pp{font-size:13px}.minipos .pp small{display:inline;font-size:10.5px;margin-left:4px}
+.tag{font-size:10px;padding:0 5px}
+.scantabs{margin:4px 0}.scantabs button{min-height:36px;padding:4px 2px;font-size:11.5px}
+.scanrow{min-height:36px;padding:4px 2px;font-size:12.5px;gap:6px}
+.scanrow .vol{font-size:11px;min-width:46px}.scanrow .px2{min-width:56px}
+.toolbar{margin:6px 0}.toolbar input{min-height:36px;padding:5px 8px}
+.note{font-size:10.5px;margin-top:5px}
+.sigcards{gap:6px}
+.sigcard{position:relative;border-radius:10px;padding:7px 66px 7px 9px;min-height:64px}
+.sigcard .sym{display:inline;font-size:14px;margin-left:6px}
+.sigcard .chg{display:inline;font-size:15px;margin:0 0 0 7px}
+.sigcard .why2{font-size:10.5px;min-height:0;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sigcard .detailbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0;min-height:36px;padding:4px 9px;font-size:11.5px}
+.radarwrap{grid-template-columns:110px minmax(0,1fr);gap:8px}
+.radarwrap svg{width:110px;height:110px}
+.rbar{grid-template-columns:56px minmax(0,1fr) 36px;gap:6px;font-size:11px;padding:2px 0}
+.bottomstrip{gap:8px;margin:8px 0}
+.bottomstrip .card{padding:8px 10px}.bottomstrip .card h2{font-size:12px;margin-bottom:4px}
+.mini4 .cell{padding:4px 2px}.mini4 .v{font-size:12px}
+.alertrow{font-size:11.5px;padding:2px 0}
+/* 其他四页同步密度，结构不动 */
+.subnav{margin:6px 0}.subnav button{min-height:36px;padding:5px 4px;font-size:12px}
+.mrow{min-height:38px;padding:5px 2px}.mrow .px{font-size:13px}
+.pos{padding:8px 10px;margin:6px 0}.pos .sym{font-size:14.5px}.pnl{font-size:15px}
+.grid{gap:5px 8px;margin-top:6px;font-size:11px}
+.meta,.basis{font-size:10.5px;margin-top:5px}
+.ana{font-size:12.5px;line-height:1.55;margin:5px 0}
+.chain li{padding:5px 0;font-size:11.5px}.conds li{padding:4px 0;font-size:11.5px}
+.prow{padding:5px 0;font-size:11.5px}.empty{padding:14px 0}
+canvas{height:240px}
+.banner{margin:6px 0;padding:6px 9px;font-size:11.5px}
+@media(min-width:900px){
+ .kpi4 .kpi{padding:9px 12px;min-height:64px}.kpi4 .kpi .v{font-size:19px}
+ .sigcard{padding:9px}.sigcard .detailbtn{position:static;transform:none;margin-top:6px}
+ .brand .slogan{display:block;font-size:10.5px}
+}
+@media(max-width:560px){.brand h1{font-size:15px}.brand h1 .desk{font-size:12px}}
 </style>
 </head>
 <body>
@@ -170,7 +235,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v2.3"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v2.4"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
