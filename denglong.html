@@ -139,24 +139,22 @@ canvas{width:100%;height:280px;display:block;background:#0d1119;border-radius:10
 .alertrow{display:flex;gap:7px;align-items:baseline;font-size:12px;padding:3px 0}
 .alertrow .lv{flex:0 0 auto}
 .alertrow .at{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
-.anomcard{border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--panel2);margin:7px 0;cursor:pointer;min-width:0}
+.anomcard{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--panel2);margin:8px 0;cursor:pointer;min-width:0}
 /* V4.9 异动卡亮度分档：刚进≤15分钟亮边框+微亮底，15-60分钟正常，>60分钟暗一档 */
 .anomcard.fresh{border-color:rgba(201,164,92,.9);background:linear-gradient(160deg,rgba(201,164,92,.18),rgba(34,192,122,.09) 55%,var(--panel2));box-shadow:0 0 0 1px rgba(201,164,92,.28),0 0 18px rgba(201,164,92,.18)}
 .anomcard.fresh.dump{border-color:rgba(255,138,61,.9);background:linear-gradient(160deg,rgba(255,138,61,.18),rgba(246,70,93,.09) 55%,var(--panel2));box-shadow:0 0 0 1px rgba(255,138,61,.28),0 0 18px rgba(255,138,61,.18)}
 .anomcard.stale{opacity:.6;filter:saturate(.7)}
-.tag.fresh{color:#171106;background:var(--gold);border-color:var(--gold);font-weight:800}
 .anomage{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
 .anomcard.fresh .anomage{color:var(--gold);font-weight:700}
-.anomhead .anomhits{margin-left:2px}
 .anomhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .anomsym{font-size:16px;font-weight:800;margin-right:2px}
-.anomhits{margin-left:auto;color:var(--mut);font-size:11px}
-.anomsentence{margin-top:8px;font-size:13px;line-height:1.5}
-.anomfund{margin-top:7px;font-size:12.5px}
-.anomgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.anomhits{color:var(--mut);font-size:11px;white-space:nowrap}
+.anomgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
 .anomcell{min-width:0}.anomcell .k{display:block;color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .anomcell .v{display:block;margin-top:2px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.anomfloat{margin-top:8px;color:var(--gold);font-size:11.5px}
+.anomfloat{margin-top:8px;color:var(--gold);font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums}
+[data-home="guanshi"] .note{margin-top:8px}
+[data-home="guanshi"] .more{margin-top:2px}
 .anomnote{margin-top:6px;color:var(--mut);font-size:10.5px}
 @media(min-width:900px){
  .kpi4{grid-template-columns:repeat(4,1fr)}
@@ -701,7 +699,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v5.8"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v5.9"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -1629,11 +1627,11 @@ var DenglongTerminal = (function () {
   function starStatsHtml(kind){
     var conf={
       guanshi:{title:"观势星级成绩（攒样本验证）",field:"guanshi_stars",
-        note:"观势星级=感知强弱（共振分9-10分5星、7-8分4星、5-6分3星、3-4分2星、0-2分1星），样本验证中，不代表胜率、不影响入场。"},
+        note:"样本验证中"},
       confidence:{title:"信心星级成绩（攒样本验证）",field:"confidence_stars",
-        note:"信心星级=擒龙台时机口径（箱体长/BTC近1h/量能安静/OI近1h/24h涨幅/距箱顶，缺数据该项0分），样本验证中，不代表胜率、不影响入场。"},
+        note:"样本验证中"},
       combined:{title:"综合星级成绩（攒样本验证）",field:"combined_stars",
-        note:"综合星=时机+合拍（信心分+趋势/动量/结构，量能只按信心口径、形态不重复计），样本验证中，不代表胜率、不影响入场。"}
+        note:"样本验证中"}
     }[kind]||null;
     if(!conf)return "";
     var gs=starStats(null,conf.field);
@@ -1651,9 +1649,8 @@ var DenglongTerminal = (function () {
     return '<section class="card" data-'+kind+'-stars="stats"><h2>'+conf.title+'</h2>'+
       '<div class="mlist">'+rows+'</div>'+
       '<div class="note">'+conf.note+
-      '按开仓当时快照记的星级分组，旧仓没记的归未记录、不回填；未平不计胜率'+
-      (gs.gap_closed?'，中断补判已平 '+gs.gap_closed+' 笔单列不计':"")+
-      '。判定线：每档满30笔看方向、满100笔才谈星级是否有效；三套星对比单调性与平均盈亏分离度，选最好的留一套。</div></section>';
+      (gs.gap_closed?' · 补判 '+gs.gap_closed+' 笔单列':"")+
+      '</div></section>';
   }
   function allStarStatsHtml(){
     return starStatsHtml("combined")+starStatsHtml("confidence")+
@@ -2698,7 +2695,10 @@ var DenglongTerminal = (function () {
     return '<section class="card hero" data-home="core-majors"><div class="sec-head">'+
       '<h2>主流币独立监控</h2><span class="tag watch">只看不交易</span></div>'+
       '<div class="majorcards">'+cards+'</div>'+
-      '<div class="note">只看不交易 · 左右滑动看五币'+(state.majorsAt?" · 更新 "+fmtTime(state.majorsAt).slice(11):"")+(state.majorsErr?" · "+esc(state.majorsErr):"")+'。公式与口径在策略→逻辑页。</div></section>';
+      ((state.majorsAt||state.majorsErr)?'<div class="note">'+
+        (state.majorsAt?"更新 "+fmtTime(state.majorsAt).slice(11):"")+
+        (state.majorsErr?(state.majorsAt?" · ":"")+esc(state.majorsErr):"")+
+        '</div>':"")+'</section>';
   }
   /* V3.8 实时涨跌：币安 priceChangePercent=(lastPrice-openPrice)/openPrice，
      openPrice 为滚动24h窗口起点价。用30秒扫描存下的 openPrice + 5秒实时价
@@ -3994,7 +3994,7 @@ var DenglongTerminal = (function () {
       '<li><span class="step">出货风险</span><span class="what">盯全池149且排除持仓币：最近15m跌≥1%、15m量比≥1.5倍、主动买占比≤45%、15m净流入&lt;0，4条中3条触发，4条全中标强出货风险</span></li>'+
       '<li><span class="step">出货形态</span><span class="what">只分类文案、不改4中3触发：冲高回落=最近15m长上影线占振幅≥50%；量价背离=价格创近20根15m新高但量比&lt;0.8；放量滞涨=量比≥2但15m涨幅≤0.5%或为负；多形态命中取最显著，无形态用通用出货文案</span></li>'+
       '<li><span class="step">口径</span><span class="what">四项真实字段复用扫描已抓15m K线（1h涨幅/15m涨跌/15m量比/主动买占比/净流入代理），零新增请求；同币同类1小时冷却不重复刷</span></li>'+
-      '<li><span class="step">展示</span><span class="what">精选拉升异动最多展现15卡片（强拉升优先，其次1h涨幅/量比，超过注共N只只显示前15，角标仍真实总数，出货风险不设上限）；异动卡按进入时间分亮度：刚触发≤15分钟亮边框+微亮底+「新进」标，15-60分钟正常，&gt;60分钟暗一档，卡上显示进入x分钟前，进入时间用事件首次触发真实记录；新触发时页面顶部弹出提醒条（图标/标题/一句话/24h涨跌），点弹窗跳精选对应子页，点×关闭，8秒自动消失，最多叠3条，同币同类1小时冷却内不重复弹</span></li>'+
+      '<li><span class="step">展示</span><span class="what">精选拉升异动最多展现15卡片（强拉升优先，其次1h涨幅/量比，超过注共N只只显示前15，角标仍真实总数，出货风险不设上限）；异动卡按进入时间分亮度：刚触发≤15分钟亮边框+微亮底，15-60分钟正常，&gt;60分钟暗一档，卡上显示进入x分钟前，进入时间用事件首次触发真实记录；新触发时页面顶部弹出提醒条（图标/标题/一句话/24h涨跌），点弹窗跳精选对应子页，点×关闭，8秒自动消失，最多叠3条，同币同类1小时冷却内不重复弹</span></li>'+
       '<li><span class="step">定位</span><span class="what">只提醒，不自动平仓、不改登龙入场/出场规则；短周期提醒，不能当建仓/平仓依据</span></li>'+
       '<li><span class="step">记账</span><span class="what">异动事件存账本（时间/币/类型/强度/四项数值/当时价/持仓浮盈），1h/4h后涨跌数据可得时回填，分析页统计攒样本验证提醒准不准，样本不足30只看不下结论</span></li>'+
       '</ul></section>'+
@@ -4022,14 +4022,12 @@ var DenglongTerminal = (function () {
         '</span></div>';
     }).join("");
     return '<section class="card"><h2>观势台 · 感知层（六项感知 + 共振）</h2>'+
-      '<div class="banner">感知层只观察，不决定买入；登龙三阶买入仍只认8条件。'+
-      '共振标签、计数与登龙三阶信号分开，不混账。</div>'+
       '<div class="note">强共振 '+gs.strong+' 个 · 弱共振 '+gs.weak+' 个 · 无共振 '+
-      gs.none+' 个（共 '+gs.total+' 个有感知数据），按共振分排序，点币看六项数值。</div>'+
+      gs.none+' 个（共 '+gs.total+'）</div>'+
       '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
         return '<span class="stars">'+starsText(n)+'</span>'+n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0)+' 个';
       }).join(" · ")+
-      '。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。</div>'+
+      ' · 样本验证中</div>'+
       (rows?'<div class="mlist">'+rows+'</div>':
       '<div class="empty">等第一轮扫描完成，感知数据就出来</div>')+'</section>';
   }
@@ -4155,9 +4153,9 @@ var DenglongTerminal = (function () {
           price:price,chg24:liveChg24(t),held_count:held[t.symbol],
           float_pnl_usdt:f?f.usdt:null,float_r:f?f.r:null,
           text:baseSym(t.symbol)+" 持仓"+(ev.pump.strong?"强拉升":"拉升")+
-            "异动（4中"+ev.pump.hits+"，主动买与净流入同源）："+nums+
+            "异动（4中"+ev.pump.hits+"）："+nums+
             (f?" · 持仓浮盈 "+fmtU(f.usdt)+"（"+fmtR(f.r)+"）":"")+
-            "。资金在进、势头加速，短周期提醒，不能当建仓/平仓依据"});
+            ""});
       }
       if(!held[t.symbol]&&ev.dump.triggered){
         dump.push({level:ev.dump.strong?"warn":"note",symbol:t.symbol,
@@ -4167,8 +4165,8 @@ var DenglongTerminal = (function () {
           price:price,chg24:liveChg24(t),
           float_pnl_usdt:null,float_r:null,
           text:baseSym(t.symbol)+" "+(ev.dump.strong?"强出货风险":"出货风险")+
-            "（4中"+ev.dump.hits+"，主动买与净流入同源）："+nums+
-            "。放量下跌、卖方占优，短周期提醒，不能当建仓/平仓依据"});
+            "（4中"+ev.dump.hits+"）："+nums+
+            ""});
       }
     });
     function byStrong(a,b){
@@ -4179,8 +4177,8 @@ var DenglongTerminal = (function () {
   }
   /* 异动卡亮度分档（V4.9，老大指令「刚进的亮一点」）：
    * 进入时间=事件首次触发真实记录（anomaly_active.entered_at，
-   * 连续触发不刷新；中断超过15分钟再触发算新进）。
-   * ≤15分钟 fresh 亮边框+微亮底+「新进」标；15-60分钟 normal；
+   * 连续触发不刷新；中断超过15分钟再触发重新计时）。
+   * ≤15分钟 fresh 亮边框+微亮底（V5.9 去状态词徽标，亮度与进入时间保留）；15-60分钟 normal；
    * >60分钟 stale 暗一档；无进入记录 unknown 按正常亮度、时间标暂无。 */
   function anomalyFreshness(enteredAt,now){
     var ts=typeof now==="number"&&now>1e11?now:Date.now();
@@ -4312,21 +4310,7 @@ var DenglongTerminal = (function () {
     var strength=a.kind==="pump"?(a.strong?"强拉升":"拉升"):
       (a.strong?"强出货风险":"出货风险");
     var pattern=a.kind==="dump"?(a.pattern||anomalyDumpPattern(m)):null;
-    var sentence=anomalySentence(a);
-    var fundText;
-    if(m.active_buy_pct==null||m.net_flow_15m==null)
-      fundText="资金数据暂无";
-    else if(m.active_buy_pct>=55&&m.net_flow_15m>0)
-      fundText="钱是真进来了";
-    else if(m.net_flow_15m<0&&m.active_buy_pct<=40)
-      fundText="钱在往外走";
-    else if(m.net_flow_15m<0&&m.active_buy_pct<50)
-      fundText="小幅流出";
-    else if(m.net_flow_15m>0&&a.kind==="dump")
-      fundText="跌但有人在接";
-    else if(m.net_flow_15m>0)
-      fundText="小幅流入";
-    else fundText="资金还没表态";
+    /* V5.9 摘要说明去除：卡上只留数据，摘要句/资金结论不展示 */
     function cell(label,value,className){
       return '<span class="anomcell"><span class="k">'+label+'</span>'+
         '<span class="v '+(className||"")+'">'+value+'</span></span>';
@@ -4340,18 +4324,17 @@ var DenglongTerminal = (function () {
       (pattern?'<span class="tag warn">'+pattern.label+'</span>':"")+
       (a.kind==="pump"?'<span class="tag held">持仓中'+
         (a.held_count>1?"×"+a.held_count:"")+'</span>':"")+
-      (fresh.tier==="fresh"?'<span class="tag fresh">新进</span>':"")+
       '<span class="anomage">'+fresh.label+'</span>'+
-      '<span class="anomhits">4中'+esc(a.hits)+'（主动买/净流入同源）</span></div>'+
-      '<div class="anomsentence">'+esc(sentence)+'</div>'+
-      '<div class="anomfund"><span class="tag watch">资金</span> 主动买 '+
-      (m.active_buy_pct==null?"暂无":m.active_buy_pct.toFixed(0)+"%")+
-      ' · '+fundText+'</div>'+
+      '<span class="anomhits">4中'+esc(a.hits)+'</span></div>'+
       '<div class="anomgrid">'+
       cell("现价",fmtPx(a.price))+
       cell("涨跌（24h）",fmtPct(a.chg24),cls(a.chg24))+
+      cell(a.kind==="pump"?"涨跌（1h）":"涨跌（15m）",
+        fmtPct(a.kind==="pump"?m.chg_1h_pct:m.chg_15m_pct),
+        cls(a.kind==="pump"?m.chg_1h_pct:m.chg_15m_pct))+
       cell("量比（15m）",m.vol_mult_15m==null?"暂无":m.vol_mult_15m.toFixed(2)+"x")+
       cell("净流入（15m）",fmtFlow(m.net_flow_15m),cls(m.net_flow_15m))+
+      cell("主动买",m.active_buy_pct==null?"暂无":m.active_buy_pct.toFixed(0)+"%")+
       '</div>'+
       (a.kind==="pump"&&a.float_pnl_usdt!=null?
         '<div class="anomfloat">持仓浮动盈亏 '+fmtU(a.float_pnl_usdt)+
@@ -4398,7 +4381,7 @@ var DenglongTerminal = (function () {
         float_r:a.float_r!=null?a.float_r:null,
         after_1h_pct:null,after_1h_at:null,after_4h_pct:null,after_4h_at:null});
       added++;
-      queueAnomalyToast(a,now); /* 新进才弹：冷却内不记事件也就不会重复弹 */
+      queueAnomalyToast(a,now); /* 新触发才弹：冷却内不记事件也就不会重复弹 */
     });
     if(led.anomaly_events.length>1000)
       led.anomaly_events=led.anomaly_events.slice(-1000);
@@ -4449,11 +4432,7 @@ var DenglongTerminal = (function () {
     return '<section class="card"><h2>异动事件统计（攒样本验证）</h2>'+
       '<div class="mlist">'+line("持仓拉升提醒",st.pump)+
       line("全池出货风险",st.dump)+'</div>'+
-      '<div class="note">拉升只盯持仓币、出货盯全池且排除持仓币，同币同类1小时冷却；'+
-      '事件记当时四项数值与价格，1h/4h后涨跌在数据可得时回填（到点后首次刷新价）。'+
-      (st.total<30?"当前事件 "+st.total+" 次，样本不足30，只攒样本不下结论。":
-        "当前事件 "+st.total+" 次，看1h/4h后平均涨跌方向，满100次再谈提醒是否有效。")+
-      '只提醒，不平仓、不改登龙入场/出场。</div></section>';
+      '<div class="note">样本验证中 · 事件 '+st.total+' 次</div></section>';
   }
   /* 精选·异动与其他风险（V3.6/V4.1）：只报真实风险，只提示不自动平仓不改策略 */
   function featuredRiskAlerts(input){
@@ -4580,9 +4559,7 @@ var DenglongTerminal = (function () {
         "贴箱顶观察 "+ms.watch_count+" 个 · 箱体成立 "+ms.box_count+" 个")+
       overviewCell("live","实盘","未开启，先Paper/回测验证",
         "目前不接入 · 开启条件：回测通过 + 模拟样本达标 + 老大拍板","livecell")+
-      '</div><div class="note">研究、回测、模拟是一条链：先 Paper / 回测验证，'+
-      '再决定是否进入真实交易。实盘目前不接入，这里只展示状态和开启条件，'+
-      '没有接入入口。</div></section>';
+      '</div></section>';
   }
   function homeMarketHtml(){
     var held=heldMap();
@@ -4595,10 +4572,9 @@ var DenglongTerminal = (function () {
       (state.pool.length?(rows?'<div class="mtable">'+marketHeadHtml()+'<div class="mlist">'+rows+'</div></div>':
         '<div class="empty">没有符合搜索的币</div>'):
         '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">今日涨跌=币安滚动24小时涨跌幅（实时价推算，5秒跟随重排），与币安涨幅/跌幅榜同口径；点表头切换涨跌/价格排序；列表状态只显示「做多」（买入8条全过），币种后金色小标「持仓中」=当前有持仓；15m净流入=主动净买代理'+
-      '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
+      '<div class="note">净流入（15分钟）覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
-      '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
+      ' · 综合星样本验证中</div></section>';
   }
   /* V5.3 首页照图：观势六感知摘要移入精选底部，策略状态条移入持仓页 */
   function guanshiSummaryHtml(){
@@ -4624,15 +4600,14 @@ var DenglongTerminal = (function () {
       radarHtml='<div class="radarwrap"><svg viewBox="0 0 132 132" role="img" aria-label="观势台六项感知雷达">'+
         '<polygon points="'+gridPts.join(" ")+'" fill="none" stroke="rgba(201,164,92,.3)"/>'+
         '<polygon points="'+pts.join(" ")+'" fill="rgba(201,164,92,.22)" stroke="#c9a45c"/>'+
-        '</svg><div>'+bars+'</div></div>'+
-        '<div class="note">占比 = '+radar.total+' 个有感知数据的币里该项成立的比例，真实聚合，不编数。</div>';
+        '</svg><div>'+bars+'</div></div>';
     }
     return '<section class="card" data-home="guanshi"><div class="sec-head">'+
       '<h2>观势台 · 六项感知</h2><span class="tag watch">强共振 '+gs.strong+' 个</span></div>'+
       radarHtml+
       '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
         return n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0);
-      }).join(" · ")+'（个，分母 '+gs.total+' 个有感知数据）· 当前综合星只观察</div>'+
+      }).join(" · ")+'（个，分母 '+gs.total+'）· 样本验证中</div>'+
       '<button class="more" data-goto="guanshi" style="padding:6px 0 0">观势详情 ›</button></section>';
   }
   function homeHtml(){
@@ -4703,7 +4678,6 @@ var DenglongTerminal = (function () {
           (dumpRows||'<div class="empty">暂无全池出货风险</div>')+
           '<div class="sec-head"><h2>其他风险</h2></div>'+
           (otherRows||'<div class="empty">暂无其他风险</div>')+
-          '<div class="note">出货盯全池且排除持仓币，4中3触发（阈值在逻辑页）；短周期提醒，不能当建仓/平仓依据。其他只报仓位类真实风险。只提示，不自动平仓、不改策略。</div>'+
           '</section></div>';
       }else{
         var pumpShown=pumpDisplayList(pumpList);
@@ -4714,9 +4688,7 @@ var DenglongTerminal = (function () {
           (pumpRows||'<div class="empty">暂无持仓拉升异动</div>')+
           (pumpList.length>pumpShown.length?
             '<div class="note">共'+pumpList.length+'只，只显示前'+
-            pumpShown.length+'（按强拉升优先，其次1h涨幅/量比排序）；'+
-            '角标仍为真实总数，事件记账不受展示上限影响。</div>':"")+
-          '<div class="note">拉升只盯持仓币，4中3触发、4全中=强拉升（阈值在逻辑页）；短周期提醒，不能当建仓/平仓依据。只提示，不自动平仓、不改策略。</div>'+
+            pumpShown.length+'</div>':"")+
           '</section>'+guanshiSummaryHtml()+'</div>';
       }
     }else if(state.homeTab==="surge"){
@@ -4725,9 +4697,9 @@ var DenglongTerminal = (function () {
         var r=state.rows[t.symbol];
         var mom=r&&r.perception?r.perception.momentum:null;
         var sub=(mom&&(mom.chg_15m_pct!=null||mom.chg_1h_pct!=null))?
-          "15m "+fmtPct(mom.chg_15m_pct)+" · 1h "+fmtPct(mom.chg_1h_pct)+
-          "（感知层异动涨幅）":"异动涨幅暂无，只按24h涨幅排";
-        if(liveChg24(t)>=15)sub+=" · 24h涨幅≥15%，不进登龙入场";
+          "15m "+fmtPct(mom.chg_15m_pct)+" · 1h "+fmtPct(mom.chg_1h_pct):
+          "15m/1h 暂无";
+        if(liveChg24(t)>=15)sub+=" · ≥15% 不进场";
         return '<div class="scanrow row" data-sym="'+esc(t.symbol)+'">'+
           '<span class="rk">'+(i+1)+'</span>'+avatarHtml(t.symbol)+
           '<span class="sym">'+esc(baseSym(t.symbol))+
@@ -4742,8 +4714,7 @@ var DenglongTerminal = (function () {
         '<section class="card hero" data-home="surge">'+
         '<div class="sec-head"><h2>暴涨榜 <span class="tag watch">24h涨幅口径</span></h2></div>'+
         (surgeRows||'<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-        '<div class="note">149币池内24h涨幅最高前10，只观察，不进场；'+
-        '24h涨幅≥15%的币本就不满足登龙买入条件2。</div></section></div>';
+        '</section></div>';
     }else{
       html+='<div class="hometab-body" data-home="positions-full">'+positionsHtml()+'</div>';
     }
@@ -4754,7 +4725,6 @@ var DenglongTerminal = (function () {
     return overviewHtml()+
       '<section class="card"><h2>'+STRATEGY_CONFIG.strategy_name+' '+
       STRATEGY_CONFIG.version+' · '+esc(mode)+'</h2>'+
-      '<div class="note">完整逻辑链、参数表与变更记录只在「逻辑」二级标签一处，不在此重复。</div>'+
       '<button class="more" data-sub-strat="logic">看逻辑链与参数表 ›</button></section>';
   }
   function strategyHtml(){
@@ -5014,10 +4984,6 @@ var DenglongTerminal = (function () {
     else if(state.view==="guanshi")html+=guanShiHtml();
     else if(state.view==="strategy")html+=strategyHtml();
     else html+=homeHtml();
-    html+='<div class="note">数据源：Binance 公开行情 API · 149币池 · '+
-      '仅展示币安当前可交易合约币种</div>';
-    html+='<div class="note" style="text-align:center">登龙三阶终端页面开着才扫描模拟，'+
-      '关页面就停；账本存在本浏览器，清浏览器数据会丢。同一浏览器只开一个标签跑。</div>';
     app.innerHTML=html;
     bind(app);
     if(keepScroll!=null&&typeof window!=="undefined"&&window.scrollTo)
