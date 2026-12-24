@@ -97,9 +97,10 @@ var DenglongTerminal = (function () {
    * 页面只展示不提供在线改参，改参须老大拍板后改代码发布。 */
   var STRATEGY_CONFIG = {
     strategy_name:"登龙三阶",
-    version:"v2",
+    version:"v2.1",
     changelog:[
-      {version:"v2", note:"登龙三阶独立终端首版"}
+      {version:"v2", note:"登龙三阶独立终端首版"},
+      {version:"v2.1", note:"2026-12-24 取消入场滞后门控，入场与擒龙台A一致，触发直接进场"}
     ],
     account:{ id:"denglong_sanjie", name:"登龙三阶独立模拟账号",
       ledger_name:"登龙三阶账本" },
@@ -113,8 +114,7 @@ var DenglongTerminal = (function () {
       breakout_ratio:1.001, min_closed_5m:22,
       stop_box_ratio:0.996, stop_min_dist_pct:0.3, stop_fallback_ratio:0.997,
       struct_quartile:0.25 },
-    gate:{ max_lag_ms:120000, max_dev_r:0.5, max_dev_pct:1.5,
-      price_max_age_ms:60000, cooldown_ms:4*3600000 },
+    gate:{ cooldown_ms:4*3600000 },
     risk:{ risk_usdt:4, margin_usdt:20, leverage:10, cost_pct:0.002 },
     exit:{ version:2, struct_confirm:2, struct_buffer_r:0.05,
       arm_r:1.2, arm_protect_r:0.1, tp1_r:2, tp1_portion:0.4, tp1_protect_r:1,
@@ -137,10 +137,9 @@ var DenglongTerminal = (function () {
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
     search:"", sortKey:"pool_rank", sortDir:1,
     ledger:null, classCache:null, klineCache:{},
-    isOwner:false, lockId:null, started:false, entryGateRejects:0, candidates:0,
+    isOwner:false, lockId:null, started:false, candidates:0,
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
     lastScanSuccessAt:null, heartbeatAt:null, lastOpenedCount:0,
-    gateRejects:{timeout:0,deviation:0,stale:0,missing:0,other:0},
     classOk:null,classCheckedAt:null
   };
   var fetchImpl = null, storageOverride = null;
@@ -383,7 +382,7 @@ var DenglongTerminal = (function () {
       (pos.risk_usdt!=null?pos.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt);
     pos.events.push(ev); return ev;
   }
-  /* ===== 模块：入场门控 ===== */
+  /* ===== 模块：入场记录（滞后/偏离只记录不拦截） ===== */
   function entryGate(sig,now,market){
     var ts=typeof now==="number"?now:Date.now(); market=market||{};
     var mp=num(market.marketPrice),mpAt=num(market.marketPriceAt);
@@ -398,17 +397,10 @@ var DenglongTerminal = (function () {
     var gate={ok:false,reason:null,signal_time:sig?sig.signal_time:null,opened_at:ts,
       entry_lag_ms:lagMs,entry_lag_sec:lagMs==null?null:Math.round(lagMs/100)/10,
       signal_entry_price:sig?sig.entry:null,market_price_at_open:mp,market_price_at:mpAt,
-      entry_deviation_pct:devPct,entry_deviation_r:devR,
-      max_lag_ms:STRATEGY_CONFIG.gate.max_lag_ms,max_dev_r:STRATEGY_CONFIG.gate.max_dev_r,
-      max_dev_pct:STRATEGY_CONFIG.gate.max_dev_pct};
+      entry_deviation_pct:devPct,entry_deviation_r:devR};
+    /* 2026-12-24老大拍板取消入场滞后门控：超时/偏离/现价缺失/过期
+     * 一律不挡开仓，滞后与偏离只记录供复盘；无有效信号仍不开。 */
     if(!sig||!sig.pass||lagMs==null)gate.reason="无有效信号";
-    else if(lagMs<-30000)gate.reason="信号时间异常";
-    else if(lagMs>STRATEGY_CONFIG.gate.max_lag_ms)gate.reason="信号超时"+gate.entry_lag_sec+"秒";
-    else if(mp==null||!(mp>0))gate.reason="开仓现价缺失";
-    else if(mpAt==null||ts-mpAt>STRATEGY_CONFIG.gate.price_max_age_ms||mpAt-ts>30000)gate.reason="开仓现价过期";
-    else if(Math.abs(devR)>STRATEGY_CONFIG.gate.max_dev_r||
-      Math.abs(devPct)>STRATEGY_CONFIG.gate.max_dev_pct)
-      gate.reason="现价偏离过大"+devR.toFixed(2)+"R/"+devPct.toFixed(2)+"%";
     else gate.ok=true;
     return gate;
   }
@@ -874,7 +866,7 @@ var DenglongTerminal = (function () {
     var giveback=main.filter(function(p){
       return p.mfe_r!=null&&p.mfe_r>=1&&p.mfe_r-p.net_r>=1; }).length;
     out.push("入场质量：平均入场滞后 "+(avgLag==null?"—":avgLag.toFixed(1)+" 秒")+
-      "，开仓现价平均偏离信号价 "+(avgDev==null?"—":avgDev.toFixed(2)+"%")+
+      "（只记录不拦截），开仓现价平均偏离信号价 "+(avgDev==null?"—":avgDev.toFixed(2)+"%")+
       "；冲高回吐明显的（最高浮盈比最终多出至少1R）有 "+giveback+" 笔"+
       (st.closed<S.observe_below?"。样本太少，这些只报数字不下判断。":"。"));
     if(gap.length)out.push("另外有 "+gap.length+
@@ -1373,8 +1365,6 @@ var DenglongTerminal = (function () {
       state.scanStatus="限流冷却中，还剩"+Math.ceil((state.backoffUntil-now)/1000)+"秒";
       return Promise.resolve(null);
     }
-    state.entryGateRejects=0;
-    state.gateRejects={timeout:0,deviation:0,stale:0,missing:0,other:0};
     state.scanStartedAt=Date.now(); state.heartbeatAt=state.scanStartedAt;
     state.inflight=loadTickers().then(function(tickers){
       return classification(now).then(function(cls){
@@ -1435,15 +1425,6 @@ var DenglongTerminal = (function () {
                 var opened=openSignal(sig,Date.now(),{
                   marketPrice:live?live.price:x.ticker.price,
                   marketPriceAt:state.tickersAt});
-                if(!opened&&sig.entry_gate&&!sig.entry_gate.ok){
-                  state.entryGateRejects++;
-                  var gr=sig.entry_gate.reason||"";
-                  if(gr.indexOf("超时")>=0)state.gateRejects.timeout++;
-                  else if(gr.indexOf("偏离")>=0)state.gateRejects.deviation++;
-                  else if(gr.indexOf("过期")>=0)state.gateRejects.stale++;
-                  else if(gr.indexOf("缺失")>=0)state.gateRejects.missing++;
-                  else state.gateRejects.other++;
-                }
                 return opened;
               });
             });
@@ -1468,8 +1449,7 @@ var DenglongTerminal = (function () {
               state.lastScanDurationMs=state.scanStartedAt?
                 state.lastScanSuccessAt-state.scanStartedAt:null;
               state.scanStatus="已扫描"+pool.length+"币池 · 候选"+candidates.length+
-                " · 新开"+opened.filter(Boolean).length+"仓"+
-                (state.entryGateRejects?" · 滞后/偏离拒"+state.entryGateRejects:"");
+                " · 新开"+opened.filter(Boolean).length+"仓";
               return {pool:pool,candidates:candidates.length,
                 opened:opened.filter(Boolean)};
             });
@@ -1842,7 +1822,7 @@ var DenglongTerminal = (function () {
       ["币池","币安USDT永续加密币，排除"+P.exclude_symbols.join("/")+"和稳定币，按24h涨幅取前"+P.size+"；分类拿不到整轮不开"],
       ["箱体","已收盘15m最近"+B.window_15m+"根内最长区间≥"+B.min_len+"根，收盘极差≤"+B.max_close_range_pct+"%，触顶≥"+B.min_touch+"次"],
       ["买入8条件","非大涨<"+E.max_chg24_pct+"% · 贴箱顶下方"+Math.round((1-E.near_top_low_ratio)*100)+"%内 · 5m收阳 · 5m不走弱 · 站稳MA"+E.ma_period+"×"+E.ma_ratio+" · 低位箱底≤"+E.low_days+"日低×"+E.low_ratio.toFixed(2)+" · 未突破箱顶×"+E.breakout_ratio+"（加箱体成立共8条，全过才开）"],
-      ["入场门控","信号后"+(G.max_lag_ms/1000)+"秒内 · 现价偏离≤"+G.max_dev_r+"R且≤"+G.max_dev_pct+"% · 现价超过"+(G.price_max_age_ms/1000)+"秒旧不开 · 同币冷却"+(G.cooldown_ms/3600000)+"小时"],
+      ["入场","8条件全过触发直接进场 · 同币冷却"+(G.cooldown_ms/3600000)+"小时 · 入场滞后/现价偏离只记录不拦截"],
       ["仓位风险","单笔计划亏损"+R.risk_usdt+"U · 保证金口径"+R.margin_usdt+"U · "+R.leverage+"倍 · 往返费用"+(R.cost_pct*100)+"% · 止损箱底×"+E.stop_box_ratio+"，太近改入场×"+E.stop_fallback_ratio],
       ["结构失效","未分批时连续"+X.struct_confirm+"根5m收盘低于箱体下四分之一−"+X.struct_buffer_r+"R且低于入场，全卖"],
       [X.arm_r+"R","到入场+"+X.arm_r+"R不卖，保护价抬到入场+"+X.arm_protect_r+"R"],
@@ -1858,7 +1838,7 @@ var DenglongTerminal = (function () {
       return '<li><span class="step">'+esc(step[0])+'</span><span class="what">'+
         esc(step[1])+'</span><span class="ver">'+esc(C.version)+'</span></li>';
     }).join("");
-    var sectionNames={pool:"币池",box:"箱体",entry:"买入",gate:"入场门控",
+    var sectionNames={pool:"币池",box:"箱体",entry:"买入",gate:"冷却",
       risk:"仓位风险",exit:"出场三阶",sample:"样本判定"};
     var paramRows=[];
     Object.keys(sectionNames).forEach(function(sec){
@@ -1979,7 +1959,6 @@ var DenglongTerminal = (function () {
     var rk=riskStatus(led.positions,state.prices,led,now);
     var entries=ledgerEntries(led.positions).slice(0,5);
     var triggers=pendingTriggers(led.positions,state.prices).slice(0,8);
-    var gr=state.gateRejects||{timeout:0,deviation:0,stale:0,missing:0,other:0};
     var occupied=led.positions.filter(function(p){return p.status==="open";})
       .reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
     function grid(cells){ return '<div class="statebar">'+cells.join("")+'</div>'; }
@@ -1993,8 +1972,6 @@ var DenglongTerminal = (function () {
       stateCell("币池覆盖",state.pool.length+" / "+STRATEGY_CONFIG.pool.size),
       stateCell("候选数",state.candidates+" 个"),
       stateCell("上一轮新开",state.lastOpenedCount+" 仓"),
-      stateCell("门控拒绝","超时"+gr.timeout+" 偏离"+gr.deviation+" 过期"+gr.stale+
-        (gr.missing?" 缺失"+gr.missing:"")),
       stateCell("扫描状态",state.scanStatus)
     ])+(state.err?'<div class="banner red">扫描错误原文：'+esc(state.err)+'</div>':"")+
     '</section>';
