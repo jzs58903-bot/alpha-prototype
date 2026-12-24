@@ -388,6 +388,82 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
  .mrow .mpx,.mrow .mchg,.mrow .mflow{font-size:12.5px}
  .mhead-row{font-size:11.5px}
 }
+
+/* V4.3 持仓页照参考图格式：账户卡+收益曲线/自动模拟条/交易参数只读卡 */
+.posacct{position:relative;overflow:hidden;background:
+ radial-gradient(260px 150px at 92% 0%,rgba(201,164,92,.20),transparent 65%),var(--panel)}
+.posacct-main{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:8px;align-items:center}
+.posacct-title{color:var(--mut);font-size:12px}
+.posacct-big{font-size:30px;font-weight:800;line-height:1.2;margin-top:8px;
+ font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.posacct-big small{font-size:14px;font-weight:700;color:var(--mut);margin-left:4px}
+.posacct-pill{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:999px;
+ font-size:11.5px;font-weight:700;border:1px solid var(--line);color:var(--mut);
+ font-variant-numeric:tabular-nums}
+.posacct-pill.up{color:var(--up);border-color:rgba(34,192,122,.45);background:rgba(34,192,122,.08)}
+.posacct-pill.dn{color:var(--dn);border-color:rgba(246,70,93,.45);background:rgba(246,70,93,.08)}
+.posacct-curve{text-align:center;min-width:0}
+canvas.eqcurve{width:118px;height:72px;background:transparent;border:0;border-radius:0}
+.posacct-curve .eqnote{color:var(--mut);font-size:10px;margin-top:2px;white-space:nowrap}
+.posacct-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+ border-top:1px solid rgba(201,164,92,.14);margin-top:12px;padding-top:10px}
+.posacct-3 .k{display:block;color:var(--mut);font-size:11px;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.posacct-3 .v{display:block;margin-top:3px;font-size:14px;font-weight:800;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.posacct-3 .v small{color:var(--mut);font-size:10.5px;font-weight:600}
+.autosim{display:flex;align-items:center;gap:8px;background:var(--panel);
+ border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;font-size:13px}
+.autosim .as-label{font-weight:700}
+.autosim .as-state{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;
+ border-radius:999px;border:1px solid var(--line);color:var(--mut);font-size:11.5px;font-weight:700}
+.autosim .as-state .dot{margin:0}
+.autosim .as-note{margin-left:auto;color:var(--mut);font-size:10.5px;text-align:right}
+.tradeparams h2{display:flex;align-items:center;gap:6px}
+.tp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tp-cell{display:flex;align-items:center;justify-content:space-between;gap:8px;
+ background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+ padding:10px;min-width:0;font-size:12.5px}
+.tp-cell .tp-k{color:var(--mut);white-space:nowrap}
+.tp-cell .tp-v{color:var(--gold);font-weight:800;font-size:15px;white-space:nowrap;
+ font-variant-numeric:tabular-nums}
+.tp-modes{display:inline-flex;gap:4px}
+.tp-mode{padding:2px 10px;border-radius:8px;color:var(--mut);font-size:12px;font-weight:600}
+.tp-mode.on{color:var(--gold);border:1px solid var(--gold);background:rgba(201,164,92,.08);font-weight:800}
+@media(max-width:560px){.posacct-main{grid-template-columns:minmax(0,1fr) 104px}
+ canvas.eqcurve{width:104px;height:64px}.posacct-big{font-size:26px}}
+
+/* V4.4 持仓仓位格+抽屉：2列格/虚线空位/成交记录/折叠抽屉 */
+/* V4.6 纠正抽屉结构：交易参数抽屉只含参数(默认收起)；仓位格常显；成交记录独立抽屉按钮(默认收起) */
+.tradeparams .card{margin-top:10px;box-shadow:none}
+.poshead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.poshead h2{margin:0}
+.slotcount{padding:2px 10px;border-radius:999px;border:1px solid var(--line);
+ color:var(--mut);font-size:11.5px;font-weight:700;white-space:nowrap}
+.slotgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.slot{border:1px solid var(--line);border-radius:14px;padding:10px;
+ background:var(--panel2);cursor:pointer;min-width:0;min-height:118px}
+.slot .slot-no{color:var(--mut);font-size:11px;font-weight:600}
+.slot .slot-sym{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px;min-width:0}
+.slot .slot-sym .sym{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .slot-pnl{margin-top:7px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .slot-pnl small{font-size:11px;font-weight:700}
+.slot .slot-meta{margin-top:5px;color:var(--mut);font-size:11px;line-height:1.55;font-variant-numeric:tabular-nums}
+.slot.empty-slot{border-style:dashed;background:transparent;cursor:default;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;color:var(--mut);gap:7px}
+.slot.empty-slot .plus{font-size:22px;line-height:1;color:var(--mut)}
+.slot.empty-slot .slot-wait{font-size:11px;line-height:1.5;padding:0 4px}
+.drawer-head{width:100%;display:flex;align-items:center;gap:7px;background:none;
+ border:0;padding:2px 0;color:var(--txt);font:inherit;font-size:14px;font-weight:800;
+ cursor:pointer;text-align:left;min-height:36px}
+.drawer-head .drawer-dot{color:var(--gold);font-size:11px}
+.drawer-head .drawer-arrow{margin-left:auto;color:var(--mut);font-size:13px;transition:transform .15s}
+.drawer-head[aria-expanded="true"] .drawer-arrow{transform:rotate(180deg)}
+.drawer-body{margin-top:8px}
+.dealhead{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;
+ padding:6px 2px;color:var(--mut);font-size:11px;border-bottom:1px solid rgba(201,164,92,.16)}
+.dealhead .dh-r{text-align:right}
 </style>
 </head>
 <body>
@@ -402,7 +478,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v4.2"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v4.6"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -448,7 +524,7 @@ var DenglongTerminal = (function () {
     tickers:null, tickersAt:null, prices:{}, pricesAt:null, pool:[], rows:{},
     scanAt:null, scanStatus:"未扫描", conn:"未连接", err:null,
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
-    search:"", chgDir:-1, sortKey:"chg", pxDir:-1, homeSearch:"", homeTab:"market", featuredTab:"pump",
+    search:"", drawerParams:false, drawerEntries:false, chgDir:-1, sortKey:"chg", pxDir:-1, homeSearch:"", homeTab:"market", featuredTab:"pump",
     ledger:null, classCache:null, klineCache:{},
     isOwner:false, lockId:null, started:false, candidates:0,
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
@@ -2639,13 +2715,48 @@ var DenglongTerminal = (function () {
       return '<button data-sub-'+kind+'="'+t[0]+'" class="'+
         (cur===t[0]?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div>';
   }
+  function slotStageLabel(p){
+    var xp=exitParams(p);
+    if(p.stage===2)return "尾仓";
+    if(p.stage===1)return xp.tp1_r+"R已卖 · 待"+xp.tp2_r+"R";
+    if(xp.arm_r!=null&&p.highest>=p.entry+xp.arm_r*p.r)
+      return xp.arm_r+"R保本 · 待"+xp.tp1_r+"R";
+    return "未分批 · 待"+(xp.arm_r!=null?xp.arm_r+"R保本":xp.tp1_r+"R");
+  }
+  function posSlotHtml(p,idx){
+    var price=state.prices[p.symbol],f=floatPnl(p,price);
+    var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
+    return '<div class="slot" data-sym="'+esc(p.symbol)+'" data-slot="'+(idx+1)+'">'+
+      '<div class="slot-no">仓位 '+(idx+1)+'</div>'+
+      '<div class="slot-sym"><span class="sym">'+esc(baseSym(p.symbol))+'</span>'+
+      '<span class="tag held">持仓中</span><span class="tag long">做多</span>'+
+      pumpTagHtml(p.symbol)+'</div>'+
+      '<div class="slot-pnl '+cls(f?f.usdt:null)+'">'+
+      (f?fmtU(f.usdt)+' <small>'+fmtPct(pnlRate)+' · '+fmtR(f.r)+'</small>':"— 等行情")+'</div>'+
+      '<div class="slot-meta">阶段 '+esc(slotStageLabel(p))+'<br>现价 '+
+      fmtPx(price)+' · 开仓 '+fmtPx(p.entry)+'<br>点格子看详情</div></div>';
+  }
+  function emptySlotHtml(idx,text){
+    return '<div class="slot empty-slot" data-empty-slot="'+(idx+1)+'">'+
+      '<div class="slot-no">仓位 '+(idx+1)+'</div><div class="plus">+</div>'+
+      '<div class="slot-wait">'+esc(text)+'</div></div>';
+  }
   function openPositionsHtml(){
     var led=ledgerLoad();
     var open=led.positions.filter(function(p){return p.status==="open";})
       .sort(function(a,b){return b.opened_at-a.opened_at;});
     var ps=positionSummary(led.positions,state.prices);
     var occupied=open.reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
-    return '<section class="card hero"><h2>当前持仓 · '+open.length+' 仓</h2>'+
+    var slots;
+    if(open.length){
+      slots=open.map(posSlotHtml).join("")+
+        emptySlotHtml(open.length,"空仓位 · 等待信号开单");
+    }else{
+      slots=[0,1,2,3].map(function(i){
+        return emptySlotHtml(i,"空仓位 · 等待信号开单"); }).join("");
+    }
+    return '<section class="card hero"><div class="poshead">'+
+      '<h2>当前持仓（模拟）</h2><span class="slotcount">'+open.length+' 个仓位</span></div>'+
       '<div class="kpis">'+
       kpi("持仓数量",open.length+" 仓","独立模拟账户")+
       kpi("浮动盈亏",ps.float_usdt!=null?fmtU(ps.float_usdt):"—",
@@ -2653,20 +2764,133 @@ var DenglongTerminal = (function () {
       kpi("占用保证金",occupied.toFixed(1)+"U","按单笔风险反算")+
       kpi("单笔风险",STRATEGY_CONFIG.risk.risk_usdt+"U",
         STRATEGY_CONFIG.risk.leverage+"倍 · 保证金口径"+STRATEGY_CONFIG.risk.margin_usdt+"U")+
-      '</div>'+(open.length?open.map(posCard).join(""):
-      '<div class="empty">暂无持仓，等信号</div>')+'</section>';
+      '</div><div class="slotgrid">'+slots+'</div>'+
+      '<div class="note">仓位不限量，按买入8条信号开单；空格只是等待示意，'+
+      '不是仓位上限。点仓位格看K线与入场/止损/保护/下一阶全字段。</div></section>';
   }
   function ledgerStatsHtml(){
     return accountHtml();
   }
+
+  /* ===== V4.3 持仓页账户卡（照参考图格式，数据全用模拟账本真实值）===== */
+  function equitySeries(positions){
+    var list=(positions||ledgerLoad().positions)
+      .filter(function(p){return p.status==="closed"&&p.pnl_usdt!=null;})
+      .sort(function(a,b){return (a.closed_at||0)-(b.closed_at||0);});
+    var cum=0,out=[{at:null,cum_usdt:0}];
+    list.forEach(function(p){ cum+=p.pnl_usdt;
+      out.push({at:p.closed_at||null,cum_usdt:cum}); });
+    return out;
+  }
+  function drawEquityCurve(){
+    if(typeof document==="undefined")return;
+    var cv=document.getElementById("eqcurve"); if(!cv)return;
+    var series=equitySeries();
+    var dpr=typeof window!=="undefined"&&window.devicePixelRatio||1;
+    var W=cv.clientWidth||118,H=cv.clientHeight||72;
+    cv.width=W*dpr; cv.height=H*dpr;
+    var ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
+    var vals=series.map(function(x){return x.cum_usdt;});
+    var hi=Math.max.apply(null,vals.concat([0]));
+    var lo=Math.min.apply(null,vals.concat([0]));
+    if(hi===lo){ hi+=1; lo-=1; }
+    var pad=(hi-lo)*0.15; hi+=pad; lo-=pad;
+    function x(i){ return series.length<2?W/2:4+i*(W-8)/(series.length-1); }
+    function y(v){ return 4+(hi-v)/(hi-lo)*(H-10); }
+    var last=vals[vals.length-1],col=last>=0?"#22c07a":"#f6465d";
+    ctx.strokeStyle="rgba(139,148,167,.35)"; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(0,y(0)); ctx.lineTo(W,y(0)); ctx.stroke();
+    ctx.setLineDash([]);
+    if(series.length<2){
+      ctx.strokeStyle=col; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(4,y(0)); ctx.lineTo(W-4,y(0)); ctx.stroke();
+      return;
+    }
+    ctx.beginPath();
+    series.forEach(function(pt,i){
+      if(i===0)ctx.moveTo(x(i),y(pt.cum_usdt));
+      else ctx.lineTo(x(i),y(pt.cum_usdt)); });
+    ctx.strokeStyle=col; ctx.lineWidth=1.8; ctx.lineJoin="round"; ctx.stroke();
+    ctx.lineTo(x(series.length-1),y(0)); ctx.lineTo(x(0),y(0)); ctx.closePath();
+    ctx.fillStyle=last>=0?"rgba(34,192,122,.16)":"rgba(246,70,93,.16)"; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x(series.length-1),y(last),2.6,0,Math.PI*2);
+    ctx.fillStyle=col; ctx.fill();
+  }
+  function autoSimStatus(){
+    var mode=strategyMode({});
+    if(mode==="运行中")return {label:"运行中",dot:"ok"};
+    if(mode==="只看不扫")return {label:"只看账本",dot:""};
+    if(mode==="后台暂停")return {label:"已暂停",dot:"warn"};
+    return {label:mode,dot:"warn"};
+  }
+  function autoSimBarHtml(){
+    var st=autoSimStatus();
+    return '<div class="autosim" data-pos="autosim"><span class="as-label">自动模拟</span>'+
+      '<span class="as-state"><span class="dot '+st.dot+'"></span>'+esc(st.label)+'</span>'+
+      '<span class="as-note">页面开着才扫描 · 只模拟不真实下单</span></div>';
+  }
+  function posAccountHtml(){
+    var led=ledgerLoad(),ak=accountKpi(led.positions,state.prices,Date.now());
+    var st=stats(led.positions),series=equitySeries(led.positions);
+    var closedN=series.length-1;
+    var pillCls=cls(ak.today_pnl_usdt);
+    return '<section class="card posacct" data-pos="account">'+
+      '<div class="posacct-main"><div><div class="posacct-title">模拟账户总盈亏</div>'+
+      '<div class="posacct-big '+cls(ak.total_pnl_usdt)+'">≈ '+fmtU(ak.total_pnl_usdt)+
+      '</div><span class="posacct-pill '+pillCls+'">今日 '+
+      fmtU(ak.today_pnl_usdt)+'</span>'+
+      (ak.has_float?"":' <span class="mut" style="font-size:11px">浮动等行情</span>')+
+      '</div><div class="posacct-curve"><canvas id="eqcurve" class="eqcurve" '+
+      'width="118" height="72"></canvas><div class="eqnote">'+
+      (closedN?"已平累计盈亏 · "+closedN+" 笔":"暂无已平仓")+'</div></div></div>'+
+      '<div class="posacct-3">'+
+      '<span><span class="k">占用保证金</span><span class="v">'+
+      ak.occupied_margin_usdt.toFixed(1)+'U</span></span>'+
+      '<span><span class="k">浮动盈亏</span><span class="v '+cls(ak.float_usdt)+'">'+
+      (ak.float_usdt!=null?fmtU(ak.float_usdt):"—")+'</span></span>'+
+      '<span><span class="k">胜率 · 已平仓</span><span class="v">'+
+      (st.win_rate==null?"—":st.win_rate.toFixed(1)+"%")+
+      ' <small>· '+st.closed+' 笔已平仓</small></span></span>'+
+      '</div><div class="note">总盈亏=全部已平实现+当前浮动；胜率按主统计口径'+
+      '（中断补判单列不计）；曲线为全部已平按平仓顺序的累计盈亏。'+
+      '模拟账本真实值，不编造权益/余额。</div></section>';
+  }
+  function drawerHeadHtml(key,title,extra){
+    var open=key==="params"?state.drawerParams:state.drawerEntries;
+    return '<button class="drawer-head" data-drawer="'+key+'" aria-expanded="'+
+      (open?"true":"false")+'"><span class="drawer-dot">○</span><span>'+esc(title)+
+      '</span>'+(extra||"")+'<span class="drawer-arrow">⌄</span></button>';
+  }
+  function tradeParamsHtml(){
+    var R=STRATEGY_CONFIG.risk;
+    function tpCell(k,vHtml){
+      return '<div class="tp-cell"><span class="tp-k">'+esc(k)+
+        '</span><span class="tp-v">'+vHtml+'</span></div>';
+    }
+    return '<section class="card tradeparams" data-pos="params">'+
+      drawerHeadHtml("params","交易参数",'<span class="tag watch">只读</span>')+
+      (state.drawerParams?'<div class="drawer-body" data-drawer-body="params"><div class="tp-grid">'+
+      '<div class="tp-cell"><span class="tp-k">保证金模式</span>'+
+      '<span class="tp-modes"><span class="tp-mode on">全仓</span>'+
+      '<span class="tp-mode">逐仓</span></span></div>'+
+      tpCell("杠杆",R.leverage+"x")+
+      tpCell("单笔风险",R.risk_usdt+"U")+
+      tpCell("单笔保证金",R.margin_usdt+"U")+
+      tpCell("往返成本",(R.cost_pct*100)+"%")+
+      tpCell("同币冷却",(STRATEGY_CONFIG.gate.cooldown_ms/3600000)+"小时")+
+      '</div><div class="note">策略参数只读，改参数需老大拍板；'+
+      '只模拟，不真实下单。</div></div>':"")+'</section>';
+  }
   function positionsHtml(){
+    if(state.posTab==="entries"){ state.posTab="open"; state.drawerEntries=true; }
     var head='<div class="sec-head"><h2 style="color:var(--gold);font-size:15px;margin:8px 0 0">持仓</h2></div>'+
-      subNavHtml("pos",[["open","当前持仓"],["closed","已平仓"],
-        ["entries","交易明细"],["stats","账本统计"]],state.posTab);
-    if(state.posTab==="closed")return head+closedHtml();
-    if(state.posTab==="entries")return head+entriesHtml();
-    if(state.posTab==="stats")return head+ledgerStatsHtml();
-    return head+openPositionsHtml();
+      posAccountHtml()+autoSimBarHtml()+tradeParamsHtml();
+    var nav=subNavHtml("pos",[["open","当前持仓"],["closed","已平仓"],
+        ["stats","账本统计"]],state.posTab);
+    if(state.posTab==="closed")return head+nav+closedHtml();
+    if(state.posTab==="stats")return head+nav+ledgerStatsHtml();
+    return head+openPositionsHtml()+entriesHtml()+nav;
   }
   function closedHtml(){
     var closed=ledgerLoad().positions.filter(function(p){return p.status==="closed";})
@@ -2700,11 +2924,21 @@ var DenglongTerminal = (function () {
         cls(e.realized_r_step)+'">'+(e.realized_r_step==null?"—":fmtR(e.realized_r_step))+
         ' / '+(e.pnl_usdt_step==null?"—":fmtU(e.pnl_usdt_step))+'</span></span></div>';
     }).join("");
-    return '<section class="card"><h2>登龙三阶记账明细 · '+entries.length+' 行</h2>'+
-      (entries.length?'<div class="mlist">'+rows+'</div>':
+    var body='<div>'+
+      (entries.length?'<div class="dealhead"><span>币种 · 动作</span>'+
+        '<span>时间 · 原因</span><span class="dh-r">价格 / 盈亏</span></div>'+
+        '<div class="mlist">'+rows+'</div>':
       '<div class="empty">暂无账目，开仓后每一笔都记在这里</div>')+
-      '<div class="note">平仓那一步的金额已扣往返费用；分批卖出的金额是那一步实现的。'+
-      '尾仓保护价日常抬升不逐条刷屏，只记阶段变化。</div></section>';
+      '<div class="note">成交记录即登龙三阶记账明细；平仓那一步的金额已扣往返费用；'+
+      '分批卖出的金额是那一步实现的。尾仓保护价日常抬升不逐条刷屏，'+
+      '只记阶段变化。</div>'+
+      '<div class="toolbar"><button data-act="entries-csv">导出记账明细 CSV</button>'+
+      '<button data-act="json">导出 JSON（含流水）</button></div></div>';
+    return '<section class="card" data-pos="entries">'+
+      drawerHeadHtml("entries","成交记录",
+        '<span class="slotcount">'+entries.length+' 行</span>')+
+      (state.drawerEntries?'<div class="drawer-body" data-drawer-body="entries">'+body+'</div>':"")+
+      '</section>';
   }
   function analysisHtml(){
     var market=analyzeMarket({});
@@ -3749,11 +3983,14 @@ var DenglongTerminal = (function () {
     else if(state.view==="positions")html+=positionsHtml();
     else if(state.view==="strategy")html+=strategyHtml();
     else html+=homeHtml();
+    html+='<div class="note">数据源：Binance 公开行情 API · 149币池 · '+
+      '仅展示币安当前可交易合约币种</div>';
     html+='<div class="note" style="text-align:center">登龙三阶终端页面开着才扫描模拟，'+
       '关页面就停；账本存在本浏览器，清浏览器数据会丢。同一浏览器只开一个标签跑。</div>';
     app.innerHTML=html;
     bind(app);
     if(state.detail)drawChart();
+    drawEquityCurve();
     if(focusId){
       var el=document.getElementById(focusId);
       if(el){ el.focus(); try{el.setSelectionRange(sel,sel);}catch(e){} }
@@ -3771,11 +4008,11 @@ var DenglongTerminal = (function () {
         var parts=b.getAttribute("data-goto").split(":");
         if(parts[0]==="home"&&parts[1]){
           state.view="home"; state.homeTab=parts[1];
-          if(parts[1]==="positions"&&parts[2])state.posTab=parts[2];
+          if(parts[1]==="positions"&&parts[2]){ state.posTab=parts[2]; if(parts[2]==="entries")state.drawerEntries=true; }
           state.detail=null; render(); return;
         }
         state.view=parts[0];
-        if(parts[0]==="positions"&&parts[1])state.posTab=parts[1];
+        if(parts[0]==="positions"&&parts[1]){ state.posTab=parts[1]; if(parts[1]==="entries")state.drawerEntries=true; }
         if(parts[0]==="strategy"&&parts[1])state.stratTab=parts[1];
         state.detail=null; render(); }; });
     app.querySelectorAll("[data-home-tab]").forEach(function(b){
@@ -3792,8 +4029,14 @@ var DenglongTerminal = (function () {
         if(state.sortKey!=="px"){ state.sortKey="px"; state.pxDir=-1; }
         else state.pxDir*=-1;
         render(); }; });
-    app.querySelectorAll(".row[data-sym], .pos[data-sym]").forEach(function(el){
+    app.querySelectorAll(".row[data-sym], .pos[data-sym], .slot[data-sym]").forEach(function(el){
       el.onclick=function(){ openDetail(el.getAttribute("data-sym")); }; });
+    app.querySelectorAll("[data-drawer]").forEach(function(b){
+      b.onclick=function(){
+        var k=b.getAttribute("data-drawer");
+        if(k==="params")state.drawerParams=!state.drawerParams;
+        else state.drawerEntries=!state.drawerEntries;
+        render(); }; });
     app.querySelectorAll("[data-iv]").forEach(function(b){
       b.onclick=function(){ state.detailIv=b.getAttribute("data-iv");
         loadDetail(); }; });
@@ -4011,7 +4254,10 @@ var DenglongTerminal = (function () {
     marketHtml:marketHtml,homeMarketHtml:homeMarketHtml,analysisHtml:analysisHtml,logicHtml:logicHtml,
     homeHtml:homeHtml,strategyHtml:strategyHtml,positionsHtml:positionsHtml,
     closedHtml:closedHtml,entriesHtml:entriesHtml,ledgerStatsHtml:ledgerStatsHtml,
-    posCard:posCard,accountHtml:accountHtml,UI_VERSION:UI_VERSION,
+    posCard:posCard,accountHtml:accountHtml,equitySeries:equitySeries,
+    posAccountHtml:posAccountHtml,autoSimBarHtml:autoSimBarHtml,openPositionsHtml:openPositionsHtml,posSlotHtml:posSlotHtml,emptySlotHtml:emptySlotHtml,slotStageLabel:slotStageLabel,drawerHeadHtml:drawerHeadHtml,
+    autoSimStatus:autoSimStatus,tradeParamsHtml:tradeParamsHtml,
+    drawEquityCurve:drawEquityCurve,UI_VERSION:UI_VERSION,
     MAJOR_SYMBOLS:MAJOR_SYMBOLS,majorScore:majorScore,majorFromRows:majorFromRows,
     refreshMajors:refreshMajors,majorsHtml:majorsHtml,detailHtml:detailHtml,
     guanShiHtml:guanShiHtml,statusHtml:statusHtml,
@@ -4026,7 +4272,7 @@ var DenglongTerminal = (function () {
       state.classOk=null; state.classCheckedAt=null;
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
-      state.homeTab="market"; state.featuredTab="pump"; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
+      state.homeTab="market"; state.featuredTab="pump"; state.drawerParams=false; state.drawerEntries=false; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
 if(typeof window!=="undefined")window.DenglongTerminal=DenglongTerminal;
