@@ -319,6 +319,20 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
  color:#171106;background:var(--gold);vertical-align:2px}
 .hometabs button.on .tabbadge{background:#171106;color:var(--gold)}
 .sigtabs{grid-template-columns:repeat(2,1fr);position:static;margin:0 0 8px}
+/* V4.2 首页四标签大方块（照参考图：图标在上、文字在下、选中金边金字） */
+.homeblocks{position:sticky;top:54px;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);
+ gap:8px;margin:8px 0;padding:6px 0;background:rgba(10,13,18,.92);backdrop-filter:blur(8px)}
+.homeblocks button{position:relative;height:68px;min-height:64px;max-height:72px;display:flex;
+ flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 2px;
+ border:1px solid var(--line);border-radius:16px;background:rgba(17,22,30,.92);
+ color:var(--mut);font-size:13px;white-space:nowrap;cursor:pointer}
+.homeblocks button .tabicon{display:flex;line-height:0;color:inherit}
+.homeblocks button .tabicon svg{width:22px;height:22px;fill:none;stroke:currentColor;
+ stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.homeblocks button .tablabel{line-height:1.15}
+.homeblocks button.on{border-color:var(--gold);color:var(--gold);font-weight:800;
+ background:rgba(201,164,92,.07);box-shadow:0 0 12px rgba(201,164,92,.28),inset 0 0 0 1px rgba(201,164,92,.18)}
+.homeblocks .tabbadge{position:absolute;top:6px;right:6px;margin:0;z-index:1}
 .hometab-body{margin:8px 0}.hometab-body .card{margin:0}
 .surge-sub{grid-column:3/-1;color:var(--mut);font-size:10.5px;margin-top:-3px}
 .aftertabs{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0}
@@ -388,7 +402,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v4.1"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v4.2"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -3335,7 +3349,7 @@ var DenglongTerminal = (function () {
       '</section>';
     /* 主流币独立监控（横栏标签上方，老大下令） */
     html+=majorsHtml();
-    /* 横栏标签：行情 / 精选 / 暴涨 / 持仓（老大下令，依次） */
+    /* 四方块标签：行情 / 精选 / 暴涨 / 持仓（老大下令照参考图，依次） */
     var surgeList=homeSurgeList(state.pool);
     var heldHome=heldMap();
     var openPos=led.positions.filter(function(p){return p.status==="open";})
@@ -3347,14 +3361,21 @@ var DenglongTerminal = (function () {
     var dumpList=riskList.filter(function(a){return a.kind==="dump";});
     var otherRiskList=riskList.filter(function(a){
       return a.kind!=="pump"&&a.kind!=="dump"; });
+    var tabIcons={
+      market:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M9.3 20V4"/><path d="M14.7 20v-8"/><path d="M20 20V7"/></svg>',
+      signals:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>',
+      surge:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.7 3.2-.5 4.8-2 6.3C8.7 10.6 7.5 12 7.5 14a4.5 4.5 0 0 0 9 0c0-1.4-.6-2.5-1.4-3.7-.5 1-1.2 1.6-2.1 2 .3-3.2-.2-6.4-1-9.3z"/><path d="M5.5 21h13"/></svg>',
+      positions:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9z"/><path d="M15.5 12h.01"/><path d="M4 9h16"/></svg>'};
     var homeTabs=[["market","行情",0],["signals","精选",riskList.length],
       ["surge","暴涨",surgeList.length],["positions","持仓",openPos.length]];
     if(!homeTabs.some(function(t){return t[0]===state.homeTab;}))state.homeTab="market";
-    html+='<div class="hometabs" data-home="hometabs" role="tablist">'+
+    html+='<div class="homeblocks" data-home="hometabs" role="tablist">'+
       homeTabs.map(function(t){
-        return '<button data-home-tab="'+t[0]+'" role="tab" class="'+
-          (state.homeTab===t[0]?"on":"")+'">'+t[1]+
-          (t[2]?'<span class="tabbadge">'+t[2]+'</span>':"")+'</button>';
+        return '<button data-home-tab="'+t[0]+'" role="tab" aria-label="'+t[1]+'" class="'+
+          (state.homeTab===t[0]?"on":"")+'">'+
+          (t[2]?'<span class="tabbadge">'+t[2]+'</span>':"")+
+          '<span class="tabicon">'+tabIcons[t[0]]+'</span>'+
+          '<span class="tablabel">'+t[1]+'</span></button>';
       }).join("")+'</div>';
     if(state.homeTab==="market"){
       html+='<div class="hometab-body">'+homeMarketHtml()+'</div>';
