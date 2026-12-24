@@ -332,7 +332,7 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
 @media(min-width:900px){.aftertabs{grid-template-columns:1.15fr .85fr}}
 .backbtn{border-radius:999px;padding:5px 10px;font-size:12px;color:var(--gold);border:1px solid var(--gold-dim);background:rgba(201,164,92,.06);white-space:nowrap}
 
-/* V3.2 行情行照擒龙台列式：币种｜最新价｜今日涨跌｜净流入15m净额｜K线 */
+/* V3.2 行情行照擒龙台列式：币种｜最新价｜24h涨跌｜净流入15m净额｜K线 */
 .mhead-row,.mrow{display:grid;grid-template-columns:30px minmax(74px,1.25fr) minmax(58px,.9fr) minmax(58px,.85fr) minmax(58px,.9fr) 42px;gap:3px 5px;align-items:center}
 .mhead-row{padding:5px 2px 4px;color:var(--mut);font-size:10.5px;border-bottom:1px solid rgba(201,164,92,.16)}
 .mhead-row .mh-r{text-align:right;white-space:nowrap}
@@ -370,7 +370,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v3.6"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.7"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -2377,6 +2377,10 @@ var DenglongTerminal = (function () {
       (ps.float_usdt!=null?fmtU(ps.float_usdt):"—")+'</span><br><span class="mut">'+
       esc(stageText)+'</span></span><span class="mut">'+esc(near)+' ›</span></button>';
   }
+  function heldTagHtml(symbol,held){
+    return held&&held[symbol]?
+      ' <span class="tag held">持仓'+held[symbol]+'</span>':"";
+  }
   function marketRowHtml(t,held){
     var r=state.rows[t.symbol];
     var st=r?r.status:{label:"未判定",cls:"",why:"等本轮扫描",dist:null};
@@ -2387,7 +2391,7 @@ var DenglongTerminal = (function () {
     return '<div class="mrow row" data-sym="'+esc(t.symbol)+'">'+avatarHtml(t.symbol)+
       '<span class="msym"><span class="sym">'+esc(baseSym(t.symbol))+'</span>'+
       (st.label==="可以进场"?'<span class="tag mstatus enter">做多</span>':"")+
-      (held&&held[t.symbol]?'<span class="tag held">持仓'+held[t.symbol]+'</span>':"")+
+      heldTagHtml(t.symbol,held)+
       '<span class="msub">合约 · 24h '+fmtVol(t.quoteVol)+
       (rating&&rating.combined_stars!=null?' · '+combinedStarHtml(rating):"")+
       '</span></span>'+
@@ -2400,7 +2404,7 @@ var DenglongTerminal = (function () {
     var desc=state.chgDir<0;
     return '<div class="mhead-row"><span></span><span>币种</span>'+
       '<span class="mh-r">最新价</span>'+
-      '<button class="mh-r mh-sort on" data-chg-sort aria-label="今日涨跌排序切换">今日涨跌 '+(desc?"▼":"▲")+'</button>'+
+      '<button class="mh-r mh-sort on" data-chg-sort aria-label="24h涨跌排序切换">24h涨跌 '+(desc?"▼":"▲")+'</button>'+
       '<span class="mh-flow">净流入<small>15m净额</small></span><span></span></div>';
   }
   function netFlowCoverage(pool){
@@ -2433,7 +2437,7 @@ var DenglongTerminal = (function () {
       esc(state.search)+'"></div>'+
       (state.pool.length?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
       '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">列表状态只显示「做多」（买入8条全过）；15m净流入=主动净买代理'+
+      '<div class="note">24h涨跌=币安滚动24小时涨跌幅，与币安App口径一致；列表状态只显示「做多」（买入8条全过），币种后金色小标=当前有持仓；15m净流入=主动净买代理'+
       '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
       '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
@@ -2963,7 +2967,7 @@ var DenglongTerminal = (function () {
       (state.pool.length?(rows?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
         '<div class="empty">没有符合搜索的币</div>'):
         '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">列表状态只显示「做多」（买入8条全过）；15m净流入=主动净买代理'+
+      '<div class="note">24h涨跌=币安滚动24小时涨跌幅，与币安App口径一致；列表状态只显示「做多」（买入8条全过），币种后金色小标=当前有持仓；15m净流入=主动净买代理'+
       '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
       '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
@@ -3004,6 +3008,7 @@ var DenglongTerminal = (function () {
     /* 横栏标签：行情 / 精选 / 暴涨 / 持仓（老大下令，依次） */
     var sigList=homeSignalList(state.pool,state.rows);
     var surgeList=homeSurgeList(state.pool);
+    var heldHome=heldMap();
     var openPos=led.positions.filter(function(p){return p.status==="open";})
       .sort(function(a,b){return b.opened_at-a.opened_at;});
     var psHome=positionSummary(led.positions,state.prices);
@@ -3054,7 +3059,8 @@ var DenglongTerminal = (function () {
         return '<div class="sigcard row" data-sym="'+esc(t.symbol)+'">'+
           '<span class="tag '+r.status.cls+'">'+esc(displayStatusLabel(r.status.label))+'</span> '+
           '<span class="tag watch">'+combinedStarHtml(rating)+'</span>'+
-          '<div class="sym" style="margin-top:6px">'+esc(baseSym(t.symbol))+'</div>'+
+          '<div class="sym" style="margin-top:6px">'+esc(baseSym(t.symbol))+
+          heldTagHtml(t.symbol,heldHome)+'</div>'+
           '<div class="chg '+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</div>'+
           '<div class="why2">'+esc(r.status.label==="可以进场"?"买入8条全过":
             "贴箱顶观察 · "+r.status.why)+' · '+esc(rlabel)+'</div>'+
@@ -3079,7 +3085,8 @@ var DenglongTerminal = (function () {
         if(t.chg24>=15)sub+=" · 24h涨幅≥15%，不进登龙入场";
         return '<div class="scanrow row" data-sym="'+esc(t.symbol)+'">'+
           '<span class="rk">'+(i+1)+'</span>'+avatarHtml(t.symbol)+
-          '<span class="sym">'+esc(baseSym(t.symbol))+'</span>'+
+          '<span class="sym">'+esc(baseSym(t.symbol))+
+          heldTagHtml(t.symbol,heldHome)+'</span>'+
           '<span class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span>'+
           '<span class="px2">'+fmtPx(price)+'</span>'+
           '<span class="vol">'+fmtVol(t.quoteVol)+'</span>'+
