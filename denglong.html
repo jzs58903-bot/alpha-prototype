@@ -306,10 +306,13 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
   box-shadow:-16px 0 40px rgba(0,0,0,.5)}
 }
 
-/* V2.7 主流币独立监控（总览核心区左块，老大下令替换持仓总览） */
-.majorcards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.majorcard{background:var(--panel2);border:1px solid var(--line);border-radius:14px;
- padding:8px;min-width:0;cursor:pointer}
+/* V2.7 主流币独立监控（老大下令）；V2.9 五币横向滑动 */
+.majorcards{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;
+ -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.majorcards::-webkit-scrollbar{display:none}
+.majorcard{flex:0 0 31%;scroll-snap-align:start;background:var(--panel2);
+ border:1px solid var(--line);border-radius:14px;padding:8px;min-width:0;cursor:pointer}
+@media(min-width:900px){.majorcard{flex-basis:calc((100% - 24px)/5)}}
 .majorcard:active{border-color:var(--gold-soft)}
 .majorcard .mhead{display:flex;align-items:center;gap:5px;min-width:0}
 .majorcard .msym{font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden}
@@ -357,7 +360,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v2.8"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v2.9"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -411,7 +414,7 @@ var DenglongTerminal = (function () {
     classOk:null,classCheckedAt:null,
     majors:{},majorsAt:0,majorsErr:null,majorsInflight:null
   };
-  var MAJOR_SYMBOLS=["BTCUSDT","ETHUSDT","SOLUSDT"];
+  var MAJOR_SYMBOLS=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"];
   var fetchImpl = null, storageOverride = null;
   function store(){
     if (storageOverride) return storageOverride;
@@ -1594,8 +1597,8 @@ var DenglongTerminal = (function () {
 
   /* ===== V2.7 主流币独立监控（只看不交易，不进信号池、不影响入场） =====
    * 现价/24h涨跌复用 ticker/24hr 全量数据（BTC/ETH 只是选池时剔除）；
-   * 15m净流入取三币已收盘15m K线，主动净买代理=2×主动买入成交额−总成交额，
-   * 与入场快照 net_flow_15m 同口径；三币K线缓存60秒，新增3请求/分钟。
+   * 15m净流入取五币已收盘15m K线，主动净买代理=2×主动买入成交额−总成交额，
+   * 与入场快照 net_flow_15m 同口径；五币K线缓存60秒，新增5请求/分钟约5权重。
    * 评分是登龙自研透明公式（逻辑页可查），不抄擒龙台未知口径。 */
   function clampNum(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
   function majorScore(input){
@@ -1699,7 +1702,7 @@ var DenglongTerminal = (function () {
       '<div class="majorcards">'+cards+'</div>'+
       '<div class="note">登龙自研评分（公式在策略→逻辑页），只观察、不影响登龙入场；'+
       '15m净流入=主动净买代理（2×主动买入额−成交额，最近已收盘15m，60秒缓存）；'+
-      'BTC/ETH 不进149信号池'+
+      'BTC/ETH 不进149信号池；左右滑动看五币'+
       (state.majorsAt?" · 更新 "+fmtTime(state.majorsAt).slice(11):"")+
       (state.majorsErr?" · "+esc(state.majorsErr)+"，显示上次值":"")+'。</div></section>';
   }
@@ -2309,10 +2312,10 @@ var DenglongTerminal = (function () {
       '已开仓按开仓时参数快照走，不受影响。</div></section>'+
       '<section class="card"><h2>主流币独立监控 · 登龙自研评分公式</h2>'+
       '<ul class="chain">'+
-      '<li><span class="step">对象</span><span class="what">BTC/ETH/SOL 只看不交易；BTC/ETH 不进149信号池，评分不影响登龙买入8条件与开仓</span></li>'+
+      '<li><span class="step">对象</span><span class="what">BTC/ETH/SOL/BNB/XRP 只看不交易；BTC/ETH 不进149信号池，评分不影响登龙买入8条件与开仓</span></li>'+
       '<li><span class="step">评分</span><span class="what">50分起步，封顶0–100：24h涨跌（±10%封顶）±15分 + 现价相对15m MA25（±3%封顶）±15分 + 15m净流入占比（净流入÷15m成交额，±50%封顶）±10分 + 近1h涨跌（±3%封顶）±10分；≥60偏强、≤40偏弱、其余中性；任一数据缺失评分显示暂无</span></li>'+
       '<li><span class="step">净流入</span><span class="what">主动净买代理 = 2×主动买入成交额 − 总成交额，取最近一根已收盘15m K线，与入场快照 net_flow_15m 同口径</span></li>'+
-      '<li><span class="step">数据</span><span class="what">现价/24h涨跌复用 ticker/24hr 全量数据；三币15m K线60秒缓存刷新，新增3请求/分钟</span></li>'+
+      '<li><span class="step">数据</span><span class="what">现价/24h涨跌复用 ticker/24hr 全量数据；五币15m K线60秒缓存刷新，新增5请求/分钟约5权重</span></li>'+
       '</ul></section>'+
       '<section class="card"><h2>版本与变更记录</h2><ul class="chain">'+changelog+
       '</ul></section>';
