@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>登龙三阶 · 行情终端</title>
 <style>
-:root{--bg:#0a0d12;--panel:#12161f;--panel2:#171d29;--line:#242c3d;--txt:#e9edf5;--mut:#8b94a7;--up:#22c07a;--dn:#f6465d;--gold:#e8b64c;--gold-dim:#6b4d12;--blue:#4c9aff;--warn:#ff8a3d;--radius:12px;--gap:8px;--nav-h:56px}
+:root{--bg:#0a0d12;--panel:#12161f;--panel2:#171d29;--line:#242c3d;--txt:#e9edf5;--mut:#8b94a7;--up:#22c07a;--dn:#f6465d;--gold:#e8b64c;--gold-dim:#6b4d12;--blue:#4c9aff;--warn:#ff8a3d;--radius:12px;--gap:8px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
 button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 button.on{background:var(--gold);color:#171106;border-color:var(--gold);font-weight:700}
 input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:7px 9px;font:inherit;width:100%;min-width:0}
-.wrap{max-width:980px;margin:0 auto;padding:8px 8px calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px)}
+.wrap{max-width:980px;margin:0 auto;padding:8px 8px calc(env(safe-area-inset-bottom) + 14px)}
 .top{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.97);padding:8px 0 6px;border-bottom:1px solid var(--gold-dim)}
 h1{font-size:19px;margin:0}h1 .sub{font-size:11px;color:var(--gold);font-weight:600;margin-left:6px}
 .status{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--mut);font-size:11.5px;margin-top:4px}
@@ -59,9 +59,6 @@ h1{font-size:19px;margin:0}h1 .sub{font-size:11px;color:var(--gold);font-weight:
 .meta{color:var(--mut);font-size:11px;margin-top:7px;word-break:break-all}
 .basis{color:var(--mut);font-size:11px;margin-top:5px;border-top:1px dashed #1f2739;padding-top:5px}
 .empty{color:var(--mut);text-align:center;padding:22px 0}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(13,17,24,.98);border-top:1px solid var(--gold-dim);padding-bottom:env(safe-area-inset-bottom)}
-.nav button{flex:1;background:none;border:0;border-radius:0;padding:12px 0 10px;color:var(--mut);font-size:13px;white-space:nowrap}
-.nav button.on{background:none;color:var(--gold);font-weight:800;box-shadow:inset 0 2px 0 var(--gold)}
 .conds{list-style:none;margin:6px 0;padding:0}.conds li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1a2030;font-size:12px}
 .conds .pass{color:var(--up);font-weight:700}.conds .fail{color:var(--dn);font-weight:700}
 canvas{width:100%;height:280px;display:block;background:#0d1119;border-radius:10px}
@@ -164,7 +161,7 @@ html,body{font-size:var(--fs);line-height:1.4;background:
  radial-gradient(520px 260px at 88% -4%,rgba(96,74,28,.22),transparent 60%),
  radial-gradient(700px 420px at 50% 112%,rgba(24,58,66,.26),transparent 62%),var(--bg);
  background-attachment:fixed}
-.wrap{padding:6px 8px calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
+.wrap{padding:6px 8px calc(env(safe-area-inset-bottom) + 12px)}
 .top{padding:4px 0 4px;background:rgba(10,13,18,.92);backdrop-filter:blur(6px)}
 .brand{gap:7px}.dragon{flex-basis:28px;width:28px;height:28px;font-size:15px;box-shadow:0 0 10px rgba(201,164,92,.25)}
 .brand h1{font-size:15px}.brand h1 .desk{font-size:12px;margin-left:5px;color:var(--mut)}
@@ -225,7 +222,7 @@ canvas{height:240px}
 /* V2.6 背景换回登龙原色（深色底+金色调极光+金色强调），擒龙台壳子结构保留 */
 :root{--bg:#0a0d12;--panel:rgba(18,22,31,.72);--panel2:rgba(23,29,41,.66);--line:rgba(201,164,92,.18);
 --txt:#e9edf5;--mut:#8b94a7;--up:#22c07a;--dn:#f6465d;--gold:#c9a45c;--gold-soft:rgba(201,164,92,.35);
---blue:#4c9aff;--warn:#ff8a3d;--gold-dim:#57451f;--radius:14px;--nav-h:64px}
+--blue:#4c9aff;--warn:#ff8a3d;--gold-dim:#57451f;--radius:14px}
 html,body{background:
  radial-gradient(620px 300px at 12% -6%,rgba(35,78,118,.34),transparent 62%),
  radial-gradient(520px 260px at 88% -4%,rgba(96,74,28,.22),transparent 60%),
@@ -286,19 +283,10 @@ input{border-radius:999px;background:rgba(13,17,24,.75);border-color:var(--line)
 .rbar .fill{background:var(--up)}
 canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:14px}
 .conds li,.chain li,.prow{border-bottom:1px solid rgba(201,164,92,.10)}
-.nav{left:8px;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));padding:4px;
- background:rgba(13,17,24,.94);border:1px solid var(--line);border-radius:18px;
- box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
-.nav button{position:relative;border-radius:14px;padding:10px 0 9px;color:var(--mut)}
-.nav button.on{background:var(--gold);color:#171106;font-weight:800;box-shadow:0 0 12px rgba(201,164,92,.35)}
-.navbadge{display:inline-block;margin-left:3px;min-width:16px;padding:0 4px;border-radius:999px;
- font-size:10px;font-weight:800;line-height:16px;text-align:center;
- color:#171106;background:var(--gold);vertical-align:2px}
-.nav button.on .navbadge{background:#171106;color:var(--gold)}
-.detail-card{margin:8px 0}
+.nav button.on .detail-card{margin:8px 0}
 @media(max-width:899px){
  .detail-card{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;overflow-y:auto;
-  padding:10px 10px calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);background:#0a0d12}
+  padding:10px 10px calc(env(safe-area-inset-bottom) + 14px);background:#0a0d12}
 }
 @media(min-width:900px){
  .detail-card{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(560px,92vw);margin:0;
@@ -346,6 +334,7 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
 .aftertabs .stack .card{padding:8px 10px}
 .aftertabs .stack .card h2{font-size:12px;margin-bottom:4px}
 @media(min-width:900px){.aftertabs{grid-template-columns:1.15fr .85fr}}
+.backbtn{border-radius:999px;padding:5px 10px;font-size:12px;color:var(--gold);border:1px solid var(--gold-dim);background:rgba(201,164,92,.06);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -360,7 +349,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v2.9"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.0"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -2059,7 +2048,7 @@ var DenglongTerminal = (function () {
       STRATEGY_CONFIG.exit.tp1_r+"R后"+st.tp1+" · 尾仓"+st.tail;
     var near=ps.nearest_protect?("最近保护位 "+baseSym(ps.nearest_protect.symbol)+
       " 距"+ps.nearest_protect.dist_r.toFixed(2)+"R"):"暂无持仓，等信号";
-    return '<button class="possum" data-view="positions"><span><b>持仓 '+ps.open+' 仓</b> '+
+    return '<button class="possum" data-goto="positions:open"><span><b>持仓 '+ps.open+' 仓</b> '+
       '<span class="'+cls(ps.float_usdt)+'">'+
       (ps.float_usdt!=null?fmtU(ps.float_usdt):"—")+'</span><br><span class="mut">'+
       esc(stageText)+'</span></span><span class="mut">'+esc(near)+' ›</span></button>';
@@ -2928,7 +2917,9 @@ var DenglongTerminal = (function () {
       state.conn==="未连接"?"":"bad";
     var sysLabel=backoffSec>0?"限流冷却中":!state.isOwner?"只看账本":
       state.conn==="已连接"?"系统运行中":state.conn;
-    var html='<div class="top"><div class="toprow"><div class="brand">'+
+    var backBtn=(!state.detail&&state.view!=="home")?
+      '<button class="backbtn" data-goto="home">← 总览</button>':"";
+    var html='<div class="top"><div class="toprow">'+backBtn+'<div class="brand">'+
       '<span class="dragon">龙</span><h1>登龙三阶<span class="desk">行情监控台</span>'+
       '<span class="verpill">'+UI_VERSION+' 独立模拟</span>'+
       '<span class="slogan">洞察市场 · 把握机会 · 精准交易</span></h1></div>'+
@@ -2951,18 +2942,6 @@ var DenglongTerminal = (function () {
     else html+=homeHtml();
     html+='<div class="note" style="text-align:center">登龙三阶终端页面开着才扫描模拟，'+
       '关页面就停；账本存在本浏览器，清浏览器数据会丢。同一浏览器只开一个标签跑。</div>';
-    var tabs=[["home","总览"],["market","行情"],["guanshi","观势"],
-      ["positions","持仓"],["strategy","策略"]];
-    var navMs=marketState(state.pool,state.rows);
-    var navBadges={market:navMs.enter_count+navMs.watch_count,
-      positions:ledgerLoad().positions.filter(function(p){
-        return p.status==="open";}).length};
-    html+='<nav class="nav">'+tabs.map(function(t){
-      var bd=navBadges[t[0]];
-      return '<button data-view="'+t[0]+'" class="'+
-        (!state.detail&&state.view===t[0]?"on":"")+'">'+t[1]+
-        (bd?'<span class="navbadge">'+bd+'</span>':"")+'</button>';
-    }).join("")+'</nav>';
     app.innerHTML=html;
     bind(app);
     if(state.detail)drawChart();
@@ -2972,9 +2951,6 @@ var DenglongTerminal = (function () {
     }
   }
   function bind(app){
-    app.querySelectorAll("[data-view]").forEach(function(b){
-      b.onclick=function(){ state.view=b.getAttribute("data-view");
-        state.detail=null; render(); }; });
     app.querySelectorAll("[data-sub-pos]").forEach(function(b){
       b.onclick=function(){ state.posTab=b.getAttribute("data-sub-pos");
         state.detail=null; render(); }; });
