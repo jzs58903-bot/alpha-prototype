@@ -116,8 +116,6 @@ canvas{width:100%;height:280px;display:block;background:#0d1119;border-radius:10
 .minipos .sub2{color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .minipos .pp{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .minipos .pp small{display:block;font-size:11px;font-weight:600}
-.scantabs{display:flex;gap:4px;margin:6px 0}
-.scantabs button{flex:1;padding:6px 2px;font-size:12px;border-radius:8px;white-space:nowrap}
 .scanrow{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto auto;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid #1a2030;cursor:pointer;font-variant-numeric:tabular-nums}
 .scanrow .rk{color:var(--mut);font-size:11px}
 .scanrow .vol{color:var(--mut);font-size:11.5px;min-width:52px;text-align:right}
@@ -183,7 +181,6 @@ html,body{font-size:var(--fs);line-height:1.4;background:
 .minipos .sym{font-size:13.5px}.minipos .sub2{font-size:10.5px}
 .minipos .pp{font-size:13px}.minipos .pp small{display:inline;font-size:10.5px;margin-left:4px}
 .tag{font-size:10px;padding:0 5px}
-.scantabs{margin:4px 0}.scantabs button{min-height:36px;padding:4px 2px;font-size:11.5px}
 .scanrow{min-height:36px;padding:4px 2px;font-size:12.5px;gap:6px}
 .scanrow .vol{font-size:11px;min-width:46px}.scanrow .px2{min-width:56px}
 .toolbar{margin:6px 0}.toolbar input{min-height:36px;padding:5px 8px}
@@ -259,9 +256,6 @@ input{border-radius:999px;background:rgba(13,17,24,.75);border-color:var(--line)
 .subnav{background:rgba(18,22,31,.72);border:1px solid var(--line);border-radius:16px;padding:3px;overflow:visible}
 .subnav button{border:0;background:none;border-radius:13px}
 .subnav button.on{background:var(--gold);color:#171106;box-shadow:0 0 10px rgba(201,164,92,.3)}
-.scantabs{background:rgba(18,22,31,.72);border:1px solid var(--line);border-radius:16px;padding:3px}
-.scantabs button{border:0;background:none;border-radius:13px}
-.scantabs button.on{background:var(--gold);color:#171106;box-shadow:0 0 10px rgba(201,164,92,.3)}
 .toolbar button{border-radius:999px}
 .avatar{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
  font-size:12px;font-weight:800;color:var(--gold);background:rgba(201,164,92,.12);border:1px solid var(--gold-soft)}
@@ -342,6 +336,7 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
 .mhead-row .mh-r{text-align:right;white-space:nowrap}
 .mhead-row .mh-flow{text-align:right;line-height:1.25;white-space:nowrap}
 .mhead-row .mh-flow small{display:block;font-size:9.5px}
+.mhead-row button.mh-sort{border:0;background:none;padding:2px 0;font:inherit;color:var(--gold);font-weight:700;cursor:pointer;text-align:right;white-space:nowrap}
 .mrow{min-height:46px;padding:5px 2px;border-bottom:1px solid rgba(201,164,92,.10);cursor:pointer;font-variant-numeric:tabular-nums}
 .mrow .msym{min-width:0}
 .mrow .msym .sym{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:100%;vertical-align:middle}
@@ -373,7 +368,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v3.3"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.4"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -419,7 +414,7 @@ var DenglongTerminal = (function () {
     tickers:null, tickersAt:null, prices:{}, pricesAt:null, pool:[], rows:{},
     scanAt:null, scanStatus:"未扫描", conn:"未连接", err:null,
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
-    search:"", sortKey:"pool_rank", sortDir:1, homeSort:"chg24", homeSearch:"", homeTab:"market",
+    search:"", chgDir:-1, homeSearch:"", homeTab:"market",
     ledger:null, classCache:null, klineCache:{},
     isOwner:false, lockId:null, started:false, candidates:0,
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
@@ -2109,8 +2104,10 @@ var DenglongTerminal = (function () {
       '<button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button></div>';
   }
   function marketHeadHtml(){
+    var desc=state.chgDir<0;
     return '<div class="mhead-row"><span></span><span>币种</span>'+
-      '<span class="mh-r">最新价</span><span class="mh-r">今日涨跌 ▼</span>'+
+      '<span class="mh-r">最新价</span>'+
+      '<button class="mh-r mh-sort on" data-chg-sort aria-label="今日涨跌排序切换">今日涨跌 '+(desc?"▼":"▲")+'</button>'+
       '<span class="mh-flow">净流入<small>15m净额</small></span><span></span></div>';
   }
   function netFlowCoverage(pool){
@@ -2133,24 +2130,14 @@ var DenglongTerminal = (function () {
       list=list.filter(function(t){return t.symbol.indexOf(q)>=0;});
     }
     list.sort(function(a,b){
-      var ra=state.rows[a.symbol],rb=state.rows[b.symbol],va,vb;
-      if(state.sortKey==="chg24"){va=a.chg24;vb=b.chg24;}
-      else if(state.sortKey==="quoteVol"){va=a.quoteVol;vb=b.quoteVol;}
-      else if(state.sortKey==="dist"){
-        va=ra&&ra.status.dist!=null?ra.status.dist:999;
-        vb=rb&&rb.status.dist!=null?rb.status.dist:999;
-      }else{va=a.pool_rank;vb=b.pool_rank;}
-      return (va-vb)*state.sortDir;
+      var d=((a.chg24||0)-(b.chg24||0))*state.chgDir;
+      return d||a.pool_rank-b.pool_rank;
     });
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
-    function sortBtn(key,label){
-      return '<button data-sort="'+key+'" class="'+(state.sortKey===key?"on":"")+'">'+label+'</button>';
-    }
     return '<section class="card"><h2>行情 · '+STRATEGY_CONFIG.pool.size+
       '币池</h2>'+marketStateBarHtml()+
       '<div class="toolbar"><input id="search" placeholder="搜币，如 SOL" value="'+
-      esc(state.search)+'">'+sortBtn("pool_rank","排名")+sortBtn("chg24","涨幅")+
-      sortBtn("quoteVol","成交额")+'</div>'+
+      esc(state.search)+'"></div>'+
       (state.pool.length?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
       '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
       '<div class="note">状态标签是我们自己的判定：可以进场 / 贴箱顶观察 / 未达标等；15m净流入=主动净买代理'+
@@ -2476,25 +2463,16 @@ var DenglongTerminal = (function () {
     var rank={warn:0,note:1};
     return out.sort(function(a,b){return rank[a.level]-rank[b.level];}).slice(0,3);
   }
-  function homeMarketList(pool,rows,sortKey,search){
+  function homeMarketList(pool,rows,dir,search){
     pool=(pool||state.pool).slice(); rows=rows||state.rows;
+    if(dir==null)dir=state.chgDir;
     if(search){
       var q=String(search).toUpperCase();
       pool=pool.filter(function(t){return t.symbol.indexOf(q)>=0;});
     }
-    function dist(t){ var r=rows[t.symbol];
-      return r&&r.status&&r.status.dist!=null?r.status.dist:null; }
     pool.sort(function(a,b){
-      if(sortKey==="quoteVol")return (b.quoteVol||0)-(a.quoteVol||0);
-      if(sortKey==="dist"){
-        var da=dist(a),db=dist(b);
-        if(da==null&&db==null)return a.pool_rank-b.pool_rank;
-        if(da==null)return 1; if(db==null)return -1;
-        return Math.abs(da)-Math.abs(db);
-      }
-      if(sortKey==="anomaly")return Math.abs(b.chg24||0)-Math.abs(a.chg24||0);
-      if(sortKey==="pool_rank")return a.pool_rank-b.pool_rank;
-      return (b.chg24||0)-(a.chg24||0);
+      var d=((a.chg24||0)-(b.chg24||0))*dir;
+      return d||a.pool_rank-b.pool_rank;
     });
     return pool;
   }
@@ -2575,13 +2553,9 @@ var DenglongTerminal = (function () {
   }
   function homeMarketHtml(){
     var held=heldMap();
-    var list=homeMarketList(state.pool,state.rows,state.homeSort,state.homeSearch);
-    var scanTabs=[["pool_rank","排名"],["chg24","涨幅"],["quoteVol","成交额"],["anomaly","异动榜"]]
-      .map(function(t){ return '<button data-home-sort="'+t[0]+'" class="'+
-        (state.homeSort===t[0]?"on":"")+'">'+t[1]+'</button>'; }).join("");
+    var list=homeMarketList(state.pool,state.rows,state.chgDir,state.homeSearch);
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
     return '<section class="card hero" data-home="core-market">'+
-      '<div class="scantabs">'+scanTabs+'</div>'+
       '<div class="toolbar"><input id="home-search" placeholder="搜索币种…" value="'+
       esc(state.homeSearch)+'"></div>'+
       (state.pool.length?(rows?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
@@ -3000,14 +2974,8 @@ var DenglongTerminal = (function () {
         state.detail=null; render(); }; });
     app.querySelectorAll("[data-home-tab]").forEach(function(b){
       b.onclick=function(){ state.homeTab=b.getAttribute("data-home-tab"); render(); }; });
-    app.querySelectorAll("[data-home-sort]").forEach(function(b){
-      b.onclick=function(){ state.homeSort=b.getAttribute("data-home-sort"); render(); }; });
-    app.querySelectorAll("[data-sort]").forEach(function(b){
-      b.onclick=function(){
-        var k=b.getAttribute("data-sort");
-        if(state.sortKey===k)state.sortDir*=-1;
-        else{ state.sortKey=k; state.sortDir=k==="dist"||k==="pool_rank"?1:-1; }
-        render(); }; });
+    app.querySelectorAll("[data-chg-sort]").forEach(function(b){
+      b.onclick=function(){ state.chgDir*=-1; render(); }; });
     app.querySelectorAll(".row[data-sym], .pos[data-sym]").forEach(function(el){
       el.onclick=function(){ openDetail(el.getAttribute("data-sym")); }; });
     app.querySelectorAll("[data-iv]").forEach(function(b){
@@ -3182,7 +3150,7 @@ var DenglongTerminal = (function () {
       state.classOk=null; state.classCheckedAt=null;
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
-      state.homeTab="market"; state.homeSort="chg24"; state.homeSearch=""; state.posTab="open"; state.view="home"; }};
+      state.homeTab="market"; state.chgDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
 if(typeof window!=="undefined")window.DenglongTerminal=DenglongTerminal;
