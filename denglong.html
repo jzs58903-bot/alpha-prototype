@@ -699,7 +699,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v5.5"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v5.6"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -2948,22 +2948,30 @@ var DenglongTerminal = (function () {
     return xp.tp1_r+"R卖"+Math.round(xp.tp1_portion*100)+"% @ "+
       fmtPx(p.entry+xp.tp1_r*p.r);
   }
-  /* ===== V5.1 币种图标（老大指令：加入币安币种图标，尽量加载完）=====
-   * 图标源实测（2026-12-24）：币安静态源 bin.bnbstatic.com/static/assets/logos/{BASE}.png
-   * BTC/ETH/SOL/BNB/XRP/PEPE/DOGE/ADA/TRX/HYPE/PLUME 返回200 image/png；
-   * 1000PEPE/VVV/GPRO 直拼403，故1000系映射到基础币（1000PEPE->PEPE），
-   * 其余无图标币 onerror 自动退回彩色字母头像，不破图、不跳版（头像尺寸固定）。
-   * 预加载：主流五币优先，扫描出149币池后后台分批预加载（并发8），
-   * 不阻塞扫描；加载成功的记入缓存，渲染优先用已加载图标，
-   * 未加载完先字母头像，加载完自动换上（只换img不重排版式）。 */
+  /* ===== V5.6 币种图标双源修复（老大手机 v5.5 图标全不显示）=====
+   * 病因疑手机网络拦截币安静态源 bin.bnbstatic.com（本地 curl 200）。
+   * 修复：主流五币 BTC/ETH/SOL/BNB/XRP 图标下载后内嵌 data URI，
+   * 顶部栏必显示、不依赖外网；其余币双源兜底，先 jsdelivr
+   * cryptocurrency-icons SVG（cdn.jsdelivr.net/npm/cryptocurrency-icons
+   * @0.18.1/svg/color/{base小写}.svg，2026-12-24 实测 btc/eth/sol/bnb/
+   * xrp 200），失败再试币安静态源 PNG，再失败退回彩色字母头像。
+   * 1000 系映射基础币（1000PEPE->PEPE）；预加载队列走双源逻辑、
+   * 缓存成功源；状态行小字显示图标已加载 x/149（币池口径）。 */
   var ICON_BASE="https://bin.bnbstatic.com/static/assets/logos/";
+  var ICON_CDN_BASE="https://cdn.jsdelivr.net/npm/cryptocurrency-icons@0.18.1/svg/color/";
+  var ICON_EMBED={BTC:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAABOUExURUdwTPaSGveSGfOPGPSQGPSQGfWRGfaSGfaRGfSPE/aSGfaSGvaSGfSPGf////aSGv7v3fehOfmwWf3iwfvPmvzWqfrFhfeZKPm7cP748d8OeaAAAAAOdFJOUwDvXyBGYI7fxhBvr6AwoWEH4AAAA5tJREFUaN7NWtlygzAMDOGwOYIvzPH/P9pAEgLElmSHzFQPHR5aba2VVvJxuZCszKqi5iwRd0sYr4sqKy9nWZkXTDiMN2eAlBUXgPFr+pX7DPT+sDqL/+eZIBm7RvmvEkG2CIiMiSBjYYFKaxFsTfqb6ETEqSxEpBWkukiZiDZGCFOWiC+M3TD/V/GlIUQUQvwUoRLipwin+AcQMvRPda8JAImH6RTPH9u2kxkjs7Uk5L9s72bmLwX+HndVXIP7V7P/tl++pBkBkOLTf04Irl4A9O7LY1mUQNjZ67R+tRDRJTVAQ6cdFLy/vOpNDdAcDPPIzi0Fry9qkPwB6tqH3UFGOgVzJhEZlu3eNhQM9IJmSGZuAeb0xCmYy420AN06bFp+dnRNglJUjUa2TkNliZNFbpycCBJTpVci4TNK714DBvFcQkoVIScEGKiSqkJvqo05hgsqt2oBIEzQ3erurqCqN1QEToyQWD3KZ8jsREMoSY1SDKsvu7KyWcXkL+mc1mjeFIwH7caWUERQsC7rHSUDyUUZQcERVkIkxFGwrz4JFXMVSQFxBVfKNOqkYNspDDReEDZL0vmf9qRCqAlJNGyUp9PDaxbYVJqCapkFUPBsadbanSJZsK0lARR4BBUaI5NLAAVum+Ax9RJCgcsM7J8A8Kag60yoewrAvgp0t4+YxRBwkj+qQFlJpXgmmUUIkerJCAwtNO2cg9RmEQYeLJo4IVITbQKrUbGTHsncRAmaIQtsaFE+QVC0GFWXm3e/NCvbYHyB2ABIcHr0tUx1VAjllUADz3aeNBqPkuaXQANPXgVN4o4UTKR+03gHr/FTle1m560lbaMwD/AlPKkcmk3Xj2O/1yOJjdfcvbGxSB9wjxquDYJ3cFGaAgJp0WOXVibwFi1+AeJ5rMO/ackdKESUTeCyAuOLVkc6TeBoP+jcG7VppO3E84AzItu99s3SavJZAsMoGNavJWcGpdBuvz1KgJZgVrUxWFVBp5scp2BAx0T/AoBE0kFnRMDxrK9z6mXMHXZk0C5Ejqem/nJWvQ2n4PNsFturDZJ0RgScX6N7KdWbiUpB4Tpa5uI0Y+XZlze0q5xbchKA9yInP8d/7r8COQWhgC5xTkCo4Guo/IfxeTL9VS4lt99eNfL0P1yWzkRELSIJuLNOm3D/ddgbiNBF8PC3CSEQke8SqBA8zv3SheqfBGdHdw4/PanOeN6SNU4QVuQnvtCJfv7zB8NCqAfxWoNpAAAAAElFTkSuQmCC",
+    ETH:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAABLUExURUdwTGh942d+42h94md95Gx832h+42h+42h942eA5Gd942h+497i9tLY7NDW6sTI2XaK5Zim58XN7Ki06YSW5bW/7W+D5M/W9Nne80wrh7oAAAALdFJOUwDF7z5wEKnfXiOQvnwNaAAAA4hJREFUaN7NmuuWqyAMhb2CFlRA1Hn/Jz1t1VbRkg12Zp38nNXJV7KTmAaTBLIyL24s5Zm4W8ZTdivyMvmWlRXj4sRSVtVf8F6kwmPpRUbu9T4bq+K/PBeQ8ThEkQnYIhA5F0EWiKiZCDYWIHeViQiDD1HeRKTdoOKruYg2DoSpzsQF4zkZfnHRCCEKcdmKa/6VukIA4jP0F6JU0/9rZWvpT+Xx+TnJ1tCfyk6ztQT891K2rQay9azigPpV8gEwCqjpuAIYnoB2iCkHRAAtZwCi80EGpD9PK8CMQPcOD1AvVwCis5OrHFN4BSA68xiFVwCkcxF2AC23AEjnMugA0x6A6FyEHKCXewBUzwEHUNIFIDrneA0MBwCicwp3aS2PAETnEo3QdAYAdJ5lTnGFdwBA5xSLkJLnAEDnEorQ8AEA6FwhOaTlJwCtMwMkGKfPAFLne62VIQq7AFrnMslDFJbyp9sTFFnMRYDCP03TdF0XonNBDRN67/4J2CEsNV4wUOHZ/QLYIAidGZFEveP+BXgzNFHLHFD47X4LWBHKn6feHzTG8e4AZoRX5ywhFHbcu4AnwhskH0BNB/dHwB3h1dkHsE2DALrORgKEGhBA71XZL7LQhgT4Ky2jRpZR+wF6pNop+cBU/WfAEp3RV2jM51od43SMzqiVr1X4mp2elhTXZ4AlOtpbBzd/ux7kpJw4OdGxQ9P723VONdNh8WR2gCX4d65/tsiJR6a9N6NXnMwLsKSmbu9/UNTcwul+Pdl3nN7Bn89EdWtybDHPhr3ESZmm61+0x/c39NhCDF7qZ34kLFLqbXSahnroPwYvam5Zn8rTJhir4g01ttTI8PuaK5Y4bXogtdtJoS3UZrTrn4Xbrv7J6XdeKJCznX2PLpO2m75BjqbLPoHsd9vpcdOWyLlxXSdQ0+Oaqw6A3kxV8M/YJVd3AHIs3SwT6GWjPgI0foCkpLe9gwugt488aF/6ylU0Q52lF71MsHuADToAkkhrrqICuFs7YJ1g3gBgd8rCt/pzrmIZenKTACwU9AoIDxC4mDUzANiP3+JWy49chTL0dLWMyGAfABshALw46iUiQB1/QTEaEyXwX12x/P4l0e9fc127CPx0ufK3V42/f1n6ECLqEFn1/1xYRxyCvoa9hMiKqPcSUAQvol9DqQAt0jy5YnXlf/Wk+MI7NHXFTiGcVV98Qyf69Z9/7wFJlCcUZ6wAAAAASUVORK5CYII=",
+    SOL:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAABFUExURQAAAGZ+4G9z5V6J20avzCbit3dm6ohR9JdG/o9L+SLpr1aU11Cd00um0D+6yIBb7zLPwDnFxCzavB7xpxr5nhoeOA0iJs0nXF0AAADtSURBVFjD7ZPJFoMgDEUdKIiKOLX//6kVEQUcEnu68uTu3/WZkCQhCOLBfJqm69q2718TpWEwjA5QwNi1AcorFhpiBZSva6UCQ2kMgzGMAyJf1dbAJsOiCAxQPs+rynWISxigfJpvhv0oSzCfpWl6YQDzSXZtoBPBILTmnJ+PEhb8xaCNIdsM6jfD2mG9rQ5rEEGH3WXcNHiD6G4aeNSB3e5wugx67hiklEKEy/BHicpbxfEywHwhXYXDDlC+KGbB+hs8ui1M3lZwcwivE5Gf8Tv4BmTedlhKaG8Q2O+fdUjuCGLDpHjTiRDEk/kCxFwf0+MwtdMAAAAASUVORK5CYII=",
+    BNB:"data:image/png;base64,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",
+    XRP:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAABRUExURUdwTCMpLiMpLyQoMCAoMCIpLyIpLiIpLyMoLyAkMCIpLiIpLiUoMCIoLyQpMCQnMP///yMpLzxCR+Tk5XV5ffLy8pGUl09UWaqsr8zNz4OGinLh+5IAAAAQdFJOUwCu70AgxZbfXxBwbzBQcHAGXs+zAAAC6klEQVRo3u1a23asIAxVVBB12okX1Pn/Dz06N3UGQkBYfTn7qatd7l3IhSSQJCTIrOZpIRgsYKJIeZ3JJBRkyQVoUPAyD8BeF4CgOKmRoewPpBf/f14ACaL04q8ZkOEhkQlwgqNEnoIzuIO5SwYeIC9CcvAEJwVfLsAbgrBNDYMTEI11++EkLIao4TSqyPyoQglBYNylBgKhCe+fRzCtt8pg/Iu36iKOQ0DwaAY2GjoXYQW+zMAhMNKoG7QiOwgcNkhdH+haGlXbPT/oD56ELMBNQc9/TBmfFu4dFEz8wCRiAbqCkX+/BI2LUhUQ/s0KF92XNAWMf3MkfY1CUcD5oXgGseFru4KFH0DiQWZTsPI/zWyuoHGFcXj8dejN1T22QzaFN/+IEEhbGjIrkPjvWRvPoyYFGv/94LE0Mb2Wici/xpq05YIX11Vt7vPKhjb+1QgZkBW6aeVrRzWQ+ZdgroCusHLuf7bzL5FAOSv3Cm78i5VJzdI7ZnegnUZpUgAJ0ye/op2nRUItV9ppv/sT8bhe/NShoemnuRuGbp7GlvwNSyAy/gvYBehGbm/TPRzmqXcxMtVNx3kfBdNIdlNaoLXzZ6BN1EAjpQpdMupGWqqgJLv+qkVPSnaVE/8Sx4OTQkU4cN788+2+723f0RUy+5H54h9u2+9uA1VBJjY/1ZcV9qJuq7z8yhaiArcVXuZmiqawFl7Si5+okOPFL94MEhQeDULlx79TuOEDBenJv1NQ2A6Z9ki5tFAKHSdkvvw2hQvSxirXNlYhbazGzMq9EVfIzEgyb35EYT8N+Q0yDFHI0CvMOEcZxzmEU+Hs1C4Nzf85d8xZWP7vm4TYY834g9n4o+WAZjBd5cQe78e/oPhKGX74wS5xfiPzx7/mWix9yltZ8/dXjfEvS1dDeC2COdxZ5x6LSN3eJ7guQmTOt/ouEuzH610CVULU3s9QLoSTtMiSM8hL/OlJHeANTV5yrYjgZcAXOt7Pf/4B5gjfk0EUJxsAAAAASUVORK5CYII="};
   var ICON_ALIAS={"1000PEPE":"PEPE","1000SHIB":"SHIB","1000FLOKI":"FLOKI",
     "1000BONK":"BONK","1000SATS":"SATS","1000LUNC":"LUNC","1000XEC":"XEC",
     "1000RATS":"RATS","1000CAT":"CAT","1000CHEEMS":"CHEEMS","1000WHY":"WHY"};
-  var iconCache={};      /* base -> url（已加载成功） */
-  var iconFailed={};     /* base -> true（确认无图标，不再重试） */
+  var iconCache={};      /* base -> 成功源 url */
+  var iconFailed={};     /* base -> true（双源都失败，字母头像） */
   var iconQueue=[];      /* 待预加载 base 队列 */
   var iconQueued={};     /* base -> true（已在队列/加载中，去重） */
+  var iconPool={};       /* base -> true（149币池口径，进度分母） */
   var iconInflight=0;
   var ICON_CONCURRENCY=8;
   var iconImageFactory=null; /* 测试注入用 */
@@ -2974,38 +2982,70 @@ var DenglongTerminal = (function () {
     if(m)return m[1];
     return b;
   }
+  function iconUrls(sym){
+    var b=iconBase(sym);
+    if(!/^[A-Z0-9]+$/.test(b))return [];
+    return [ICON_CDN_BASE+b.toLowerCase()+".svg",ICON_BASE+b+".png"];
+  }
   function iconUrl(sym){
     var b=iconBase(sym);
-    if(!/^[A-Z0-9]+$/.test(b))return null;
-    return ICON_BASE+b+".png";
+    if(ICON_EMBED[b])return ICON_EMBED[b];
+    var urls=iconUrls(sym);
+    return urls.length?urls[0]:null;
   }
-  function iconLoaded(sym){ return !!iconCache[iconBase(sym)]; }
+  function iconLoaded(sym){
+    var b=iconBase(sym);
+    return !!(ICON_EMBED[b]||iconCache[b]);
+  }
   function iconStats(){
-    return {loaded:Object.keys(iconCache).length,
+    var poolBases=Object.keys(iconPool);
+    var poolLoaded=poolBases.filter(function(b){
+      return ICON_EMBED[b]||iconCache[b]; }).length;
+    var loadedSet={};
+    Object.keys(ICON_EMBED).forEach(function(b){ loadedSet[b]=1; });
+    Object.keys(iconCache).forEach(function(b){ loadedSet[b]=1; });
+    return {loaded:Object.keys(loadedSet).length,
+      embedded:Object.keys(ICON_EMBED).length,
+      poolLoaded:poolLoaded,poolTotal:poolBases.length,
       failed:Object.keys(iconFailed).length,
       queued:iconQueue.length,inflight:iconInflight,
       concurrency:ICON_CONCURRENCY};
   }
+  function iconProgressText(){
+    var st=iconStats();
+    return st.poolTotal>0?("图标 已加载 "+st.poolLoaded+"/"+st.poolTotal)
+      :"图标 主流5已内嵌";
+  }
+  function refreshIconProgress(){
+    if(typeof document==="undefined"||!document.querySelectorAll)return;
+    var nodes=document.querySelectorAll("[data-icon-progress]");
+    for(var i=0;i<nodes.length;i++)
+      nodes[i].textContent=iconProgressText();
+  }
   function pumpIconQueue(){
     while(iconInflight<ICON_CONCURRENCY&&iconQueue.length){
       var b=iconQueue.shift();
-      if(iconCache[b]||iconFailed[b]){ delete iconQueued[b]; continue; }
+      if(ICON_EMBED[b]||iconCache[b]||iconFailed[b]){
+        delete iconQueued[b]; continue; }
       iconInflight++;
       (function(base){
         var img=iconImageFactory?iconImageFactory():
           (typeof Image!=="undefined"?new Image():null);
         if(!img){ iconInflight--; delete iconQueued[base]; return; }
+        var urls=iconUrls(base),step=0;
         img.onload=function(){
-          iconCache[base]=ICON_BASE+base+".png";
+          iconCache[base]=urls[step];
           iconInflight--; delete iconQueued[base];
-          swapLoadedIcons(base); pumpIconQueue();
+          swapLoadedIcons(base); refreshIconProgress(); pumpIconQueue();
         };
         img.onerror=function(){
+          step++;
+          if(step<urls.length){ img.src=urls[step]; return; }
           iconFailed[base]=true;
           iconInflight--; delete iconQueued[base];
-          pumpIconQueue();
+          refreshIconProgress(); pumpIconQueue();
         };
-        img.src=ICON_BASE+base+".png";
+        img.src=urls[0];
       })(b);
     }
   }
@@ -3015,21 +3055,24 @@ var DenglongTerminal = (function () {
     var bases=[];
     list.forEach(function(sym){
       var b=iconBase(sym);
-      if(b&&/^[A-Z0-9]+$/.test(b)&&!iconCache[b]&&!iconFailed[b]&&
+      if(!b||!/^[A-Z0-9]+$/.test(b))return;
+      if(!priority)iconPool[b]=true; /* 币池口径记分母 */
+      if(!ICON_EMBED[b]&&!iconCache[b]&&!iconFailed[b]&&
          !iconQueued[b]&&bases.indexOf(b)<0)bases.push(b);
     });
     bases.forEach(function(b){ iconQueued[b]=true; });
     iconQueue=priority?bases.concat(iconQueue):iconQueue.concat(bases);
-    pumpIconQueue();
+    pumpIconQueue(); refreshIconProgress();
     return bases.length;
   }
   function swapLoadedIcons(base){
     if(typeof document==="undefined"||!document.querySelectorAll)return;
-    var url=iconCache[base]; if(!url)return;
+    var url=ICON_EMBED[base]||iconCache[base]; if(!url)return;
     var nodes=document.querySelectorAll(
       'img.coinicon[data-icon-base="'+base+'"]');
     for(var i=0;i<nodes.length;i++){
       if(nodes[i].getAttribute("src")!==url)nodes[i].setAttribute("src",url);
+      nodes[i].removeAttribute("data-fallback");
       nodes[i].style.display="";
     }
   }
@@ -3038,11 +3081,16 @@ var DenglongTerminal = (function () {
     var palette=["#7c5cbf","#1f8a70","#b5541e","#2b6cb0","#9b2c5c","#4a7c2f",
       "#8a6d1d","#31517d","#7a3b2e","#276749","#5b4a8a","#96551f"];
     var h=0; for(var i=0;i<b.length;i++)h=(h*31+b.charCodeAt(i))>>>0;
-    var ib=iconBase(sym),url=iconUrl(sym);
-    var img=(url&&!iconFailed[ib])?
+    var ib=iconBase(sym),urls=iconUrls(sym);
+    var src=ICON_EMBED[ib]||iconCache[ib]||(urls.length?urls[0]:null);
+    var fallback=(!ICON_EMBED[ib]&&!iconCache[ib]&&urls.length>1)?urls[1]:null;
+    var img=(src&&!iconFailed[ib])?
       '<img class="coinicon" data-icon-base="'+esc(ib)+'" src="'+
-      esc(iconCache[ib]||url)+'" alt="" loading="lazy" decoding="async" '+
-      'onerror="this.remove()" onload="this.style.display=\'\'">':"";
+      esc(src)+'" alt="" loading="lazy" decoding="async" '+
+      (fallback?'data-fallback="'+esc(fallback)+'" ':"")+
+      'onerror="var f=this.getAttribute(\'data-fallback\');'+
+      'if(f){this.removeAttribute(\'data-fallback\');this.src=f;}'+
+      'else{this.remove();}" onload="this.style.display=\'\'">':"";
     return '<span class="avatar'+(small?" sm":"")+'" style="background:'+
       palette[h%palette.length]+'">'+esc(b.charAt(0)||"?")+img+'</span>';
   }
@@ -4875,6 +4923,8 @@ var DenglongTerminal = (function () {
       '<span class="sep">|</span><span class="updated">更新于 '+
       (updatedAt?fmtTime(updatedAt).slice(11):"—")+'</span>'+
       '<span class="sep">|</span><span class="next">下次 '+nextSec+'s</span>'+
+      '<span class="sep">|</span><span class="iconprog" data-icon-progress>'+
+      esc(iconProgressText())+'</span>'+
       (onMarket?"":'<button class="return-market" data-goto="home:market">'+
         '<span class="bolt">⚡</span>← 返回行情</button>')+
       '</div></div>';
@@ -5142,7 +5192,7 @@ var DenglongTerminal = (function () {
   function init(){
     if(state.started||typeof document==="undefined")return;
     state.started=true;
-    preloadIcons(MAJOR_SYMBOLS,true); /* 主流五币图标优先预加载 */
+    preloadIcons(MAJOR_SYMBOLS,true); /* 主流五币图标已内嵌，此调用只登记不发请求 */
     ledgerLoad();
     state.heartbeatAt=Date.now();
     lockAcquire();
@@ -5232,11 +5282,12 @@ var DenglongTerminal = (function () {
     positionNotionalUsdt:positionNotionalUsdt,positionOccupiedMarginUsdt:positionOccupiedMarginUsdt,
     totalOccupiedMarginUsdt:totalOccupiedMarginUsdt,
     drawEquityCurve:drawEquityCurve,UI_VERSION:UI_VERSION,
-    iconUrl:iconUrl,iconBase:iconBase,iconLoaded:iconLoaded,iconStats:iconStats,
+    iconUrl:iconUrl,iconUrls:iconUrls,iconBase:iconBase,iconLoaded:iconLoaded,iconStats:iconStats,
+    iconProgressText:iconProgressText,ICON_EMBED:ICON_EMBED,ICON_CDN_BASE:ICON_CDN_BASE,
     preloadIcons:preloadIcons,avatarHtml:avatarHtml,ICON_BASE:ICON_BASE,
     _setIconImageFactory:function(f){ iconImageFactory=f; },
     _resetIcons:function(){ iconCache={}; iconFailed={}; iconQueue=[];
-      iconQueued={}; iconInflight=0; },
+      iconQueued={}; iconPool={}; iconInflight=0; },
     MAJOR_SYMBOLS:MAJOR_SYMBOLS,majorScore:majorScore,majorFromRows:majorFromRows,
     refreshMajors:refreshMajors,majorsHtml:majorsHtml,detailHtml:detailHtml,
     guanShiHtml:guanShiHtml,statusHtml:statusHtml,
