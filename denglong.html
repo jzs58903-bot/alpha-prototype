@@ -321,6 +321,7 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
  font-size:10px;font-weight:800;line-height:16px;text-align:center;
  color:#171106;background:var(--gold);vertical-align:2px}
 .hometabs button.on .tabbadge{background:#171106;color:var(--gold)}
+.sigtabs{grid-template-columns:repeat(2,1fr);position:static;margin:0 0 8px}
 .hometab-body{margin:8px 0}.hometab-body .card{margin:0}
 .surge-sub{grid-column:3/-1;color:var(--mut);font-size:10.5px;margin-top:-3px}
 .aftertabs{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0}
@@ -369,7 +370,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v3.5"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.6"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -415,7 +416,7 @@ var DenglongTerminal = (function () {
     tickers:null, tickersAt:null, prices:{}, pricesAt:null, pool:[], rows:{},
     scanAt:null, scanStatus:"未扫描", conn:"未连接", err:null,
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
-    search:"", chgDir:-1, homeSearch:"", homeTab:"market",
+    search:"", chgDir:-1, homeSearch:"", homeTab:"market", featuredTab:"open",
     ledger:null, classCache:null, klineCache:{},
     isOwner:false, lockId:null, started:false, candidates:0,
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
@@ -610,6 +611,10 @@ var DenglongTerminal = (function () {
     if(entry-stop<entry*E.stop_min_dist_pct/100)stop=entry*E.stop_fallback_ratio;
     var r=entry-stop,signalTime=last.ct!=null?last.ct+1:last.t+5*60000;
     var last15=rows15[rows15.length-1];
+    var rating=input.rating||combinedRating({box_len:box.box_len,
+      btc_1h_pct:input.btc_1h_pct,vol_mult:volMult(rows5),
+      oi_change_1h_pct:input.oi_change_1h_pct,chg24:chg24,
+      dist_to_box_top_pct:(entry/box.box_top-1)*100,perception:input.perception});
     var snapshot={signal_time:signalTime,symbol:input.symbol,entry_mode:"true_pre",
       box_top:box.box_top,box_bottom:box.box_bottom,box_len:box.box_len,
       dist_to_box_top_pct:(entry/box.box_top-1)*100,ma25_15m:ma25,
@@ -627,6 +632,14 @@ var DenglongTerminal = (function () {
       guanshi_stars:guanshiStars(input.resonance_score!=null?input.resonance_score:
         (input.perception&&input.perception.resonance?
           input.perception.resonance.score:null)),
+      btc_1h_pct:input.btc_1h_pct!=null?input.btc_1h_pct:null,
+      confidence_score:rating?rating.confidence_score:null,
+      confidence_stars:rating?rating.confidence_stars:null,
+      confidence_reasons:rating?rating.confidence_reasons:[],
+      confidence_missing:rating?rating.confidence_missing:[],
+      alignment_score:rating?rating.alignment_score:null,
+      combined_score:rating?rating.combined_score:null,
+      combined_stars:rating?rating.combined_stars:null,
       pool_rank:input.pool_rank!=null?input.pool_rank:null,conditions:conds};
     return {pass:true,conditions:conds,box:box,entry:entry,stop:stop,r:r,
       signal_time:signalTime,entry_snapshot:snapshot,rows15:rows15,rows5:rows5,
@@ -711,6 +724,7 @@ var DenglongTerminal = (function () {
         guanshiStars(sig.resonance_score);
     if(sig.entry_snapshot.resonance_score===undefined)
       sig.entry_snapshot.resonance_score=sig.resonance_score!=null?sig.resonance_score:null;
+    ensureSnapshotRatings(sig);
     var led=ledgerLoad();
     var eid=eventId(sig.entry_snapshot.symbol,sig.box.box_top,ts);
     var cid=compatEventId(sig.entry_snapshot.symbol,sig.box.box_top,sig.signal_time);
@@ -913,7 +927,7 @@ var DenglongTerminal = (function () {
    * 按开仓当时快照记的星级分组；旧仓无字段归未记录，不回填编造。
    * 已平主口径（中断补判单列不计，与 stats 一致），未平不计胜率。
    * 判定线：每档满30笔看方向、满100笔才谈星级是否有效（单调性+平均盈亏）。 */
-  function guanshiStarStats(positions){
+  function starStats(positions,field){
     var list=positions||ledgerLoad().positions;
     var closedAll=list.filter(function(p){return p.status==="closed"&&p.net_r!=null;});
     var gap=closedAll.filter(function(p){return p.gap_recovered;});
@@ -927,7 +941,7 @@ var DenglongTerminal = (function () {
     var byKey={}; rows.forEach(function(r){byKey[r.key]=r;});
     main.forEach(function(p){
       var snap=p.entry_snapshot||{};
-      var st=snap.guanshi_stars;
+      var st=snap[field];
       var row=(st>=1&&st<=5)?byKey[st]:byKey.none;
       var pnl=p.pnl_usdt!=null?p.pnl_usdt:
         p.net_r*(p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt);
@@ -941,8 +955,20 @@ var DenglongTerminal = (function () {
     return {rows:rows,closed:main.length,gap_closed:gap.length,
       open:list.filter(function(p){return p.status==="open";}).length};
   }
-  function guanshiStarStatsHtml(){
-    var gs=guanshiStarStats();
+  function guanshiStarStats(positions){ return starStats(positions,"guanshi_stars"); }
+  function confidenceStarStats(positions){ return starStats(positions,"confidence_stars"); }
+  function combinedStarStats(positions){ return starStats(positions,"combined_stars"); }
+  function starStatsHtml(kind){
+    var conf={
+      guanshi:{title:"观势星级成绩（攒样本验证）",field:"guanshi_stars",
+        note:"观势星级=感知强弱（共振分9-10分5星、7-8分4星、5-6分3星、3-4分2星、0-2分1星），样本验证中，不代表胜率、不影响入场。"},
+      confidence:{title:"信心星级成绩（攒样本验证）",field:"confidence_stars",
+        note:"信心星级=擒龙台时机口径（箱体长/BTC近1h/量能安静/OI近1h/24h涨幅/距箱顶，缺数据该项0分），样本验证中，不代表胜率、不影响入场。"},
+      combined:{title:"综合星级成绩（攒样本验证）",field:"combined_stars",
+        note:"综合星=时机+合拍（信心分+趋势/动量/结构，量能只按信心口径、形态不重复计），样本验证中，不代表胜率、不影响入场。"}
+    }[kind]||null;
+    if(!conf)return "";
+    var gs=starStats(null,conf.field);
     var rows=gs.rows.map(function(r){
       return '<div class="prow"><span><span class="stars">'+
         (r.key==="none"?"":starsText(r.key))+'</span> <b>'+esc(r.label)+'</b> '+
@@ -954,13 +980,17 @@ var DenglongTerminal = (function () {
         fmtU(r.total_pnl_usdt)+'</span><br><span class="mut">平均 '+
         (r.avg_pnl_usdt==null?"—":fmtU(r.avg_pnl_usdt)+"/笔")+'</span></span></div>';
     }).join("");
-    return '<section class="card" data-guanshi-stars="stats"><h2>观势星级成绩（攒样本验证）</h2>'+
+    return '<section class="card" data-'+kind+'-stars="stats"><h2>'+conf.title+'</h2>'+
       '<div class="mlist">'+rows+'</div>'+
-      '<div class="note">观势星级=感知强弱（共振分9-10分5星、7-8分4星、5-6分3星、'+
-      '3-4分2星、0-2分1星），样本验证中，不代表胜率、不影响入场。'+
+      '<div class="note">'+conf.note+
       '按开仓当时快照记的星级分组，旧仓没记的归未记录、不回填；未平不计胜率'+
       (gs.gap_closed?'，中断补判已平 '+gs.gap_closed+' 笔单列不计':"")+
-      '。判定线：每档满30笔看方向、满100笔才谈星级是否有效（看星级越高平均盈亏是否单调变好）。</div></section>';
+      '。判定线：每档满30笔看方向、满100笔才谈星级是否有效；三套星对比单调性与平均盈亏分离度，选最好的留一套。</div></section>';
+  }
+  function guanshiStarStatsHtml(){ return starStatsHtml("guanshi"); }
+  function allStarStatsHtml(){
+    return starStatsHtml("combined")+starStatsHtml("confidence")+
+      starStatsHtml("guanshi");
   }
   function ledgerEntries(positions){
     var list=positions||ledgerLoad().positions,out=[];
@@ -1083,11 +1113,11 @@ var DenglongTerminal = (function () {
     if(!ms.total){
       out.push("现在还没有行情数据，币池是空的，先等第一轮扫描完成再看机会。");
     }else if(ms.enter_count>0){
-      out.push("现在有 "+ms.enter_count+" 个币买入8条全过、可以进场，终端会按规则自动模拟开仓，不用手动追。");
+      out.push("现在有 "+ms.enter_count+" 个币买入8条全过、状态做多，终端会按规则自动模拟开仓，不用手动追。");
     }else if(ms.watch_count>0){
-      out.push("现在没有可以进场的币，有 "+ms.watch_count+" 个贴着箱顶在观察，等它们把差的那几条补齐才算信号。");
+      out.push("现在没有做多的币，有 "+ms.watch_count+" 个贴着箱顶在观察，等它们把差的那几条补齐才算信号。");
     }else{
-      out.push("现在没有可以进场的币，也没有贴箱顶观察的，耐心等箱体形成并贴到箱顶。");
+      out.push("现在没有做多的币，也没有贴箱顶观察的，耐心等箱体形成并贴到箱顶。");
     }
     if(ms.total){
       var upRatio=ms.up/ms.total*100;
@@ -1095,7 +1125,7 @@ var DenglongTerminal = (function () {
       out.push("市场温度偏"+temp+"："+ms.total+" 个币里涨 "+ms.up+" 家、跌 "+ms.down+
         " 家，涨幅中位数 "+pct1(ms.median_chg)+"，24小时涨超5%的强势币 "+ms.strong+" 个。");
       out.push("机会面：箱体成立 "+ms.box_count+" 个，贴箱顶观察 "+ms.watch_count+
-        " 个，可以进场 "+ms.enter_count+" 个。");
+        " 个，做多 "+ms.enter_count+" 个。");
       if(ms.nearest.length){
         out.push("最接近箱顶的是 "+ms.nearest.map(function(n){
           return baseSym(n.symbol)+"（距箱顶 "+n.dist.toFixed(2)+"%、24h "+pct1(n.chg24)+
@@ -1250,6 +1280,158 @@ var DenglongTerminal = (function () {
     return st==null?"":starsText(st)+st+"星";
   }
 
+  /* ===== 综合星（V3.6：擒龙台信心星级 + 观势共振结合攒样本）=====
+   * 信心分按擒龙台规格原样（时机）：箱体长/BTC近1h/量能安静/OI近1h/
+   * 24h涨幅/距箱顶，缺数据该项0分不编并标注缺项。
+   * 综合分去重防打架：量能只按信心口径（安静加分），观势五项里
+   * 量能、形态不重复计入；综合分=信心分+(趋势+动量+结构，0~6)。
+   * 综合分范围 -7~14，分档：≥11分5星、8~10分4星、5~7分3星、
+   * 2~4分2星、≤1分1星。5星需时机与合拍同时强，预计只是少数；
+   * 全池多数币无箱体/未贴顶，预计以1~3星为主，候选币多在3~4星。
+   * 页面只显示综合星+小字信心/共振分；后台快照记三套攒样本对比。
+   * 任何星级不影响8条件入场/开仓/出场，样本验证中不代表胜率。 */
+  function confidenceStars(score){
+    if(score==null||!isFinite(score))return null;
+    if(score>=6)return 5;
+    if(score>=4)return 4;
+    if(score>=2)return 3;
+    if(score>=0)return 2;
+    return 1;
+  }
+  function combinedStars(score){
+    if(score==null||!isFinite(score))return null;
+    if(score>=11)return 5;
+    if(score>=8)return 4;
+    if(score>=5)return 3;
+    if(score>=2)return 2;
+    return 1;
+  }
+  function confidenceRating(input){
+    input=input||{};
+    var parts=[],missing=[],reasons=[];
+    function part(key,label,value,score,reason){
+      if(value==null||!isFinite(value)){
+        parts.push({key:key,label:label,value:null,score:0,missing:true});
+        missing.push(label); return;
+      }
+      parts.push({key:key,label:label,value:value,score:score,missing:false});
+      if(score!==0&&reason)reasons.push(reason);
+    }
+    var boxLen=num(input.box_len);
+    part("box_len","箱体长",boxLen,
+      boxLen==null?0:boxLen>=36?2:boxLen>=28?1:boxLen<22?-1:0,
+      boxLen==null?"":boxLen>=36?"箱体横得久":boxLen>=28?"箱体不短":"箱体太短");
+    var btc=num(input.btc_1h_pct);
+    part("btc_1h","BTC近1h",btc,
+      btc==null?0:btc>0.2?2:btc>0?1:btc>=-0.2?-1:-2,
+      btc==null?"":btc>0.2?"大盘在向上":btc>0?"大盘微涨":
+        btc>=-0.2?"大盘微跌":"大盘在向下");
+    var vm=num(input.vol_mult);
+    part("vol_mult","量比",vm,
+      vm==null?0:vm<1?1:vm>3?-1:0,
+      vm==null?"":vm<1?"量能安静没透支":"量能过热");
+    var oi=num(input.oi_change_1h_pct);
+    part("oi_1h","OI近1h",oi,
+      oi==null?0:oi<0.5?1:oi>2?-1:0,
+      oi==null?"":oi<0.5?"OI平稳":"OI冲太快");
+    var chg=num(input.chg24);
+    part("chg24","24h涨幅",chg,
+      chg==null?0:(chg>=0&&chg<=5)?1:(chg>10||chg<0)?-1:0,
+      chg==null?"":(chg>=0&&chg<=5)?"24h涨幅温和":
+        chg>10?"24h已涨太多":"24h还在跌");
+    var dist=num(input.dist_to_box_top_pct!=null?input.dist_to_box_top_pct:
+      input.dist_top_pct);
+    part("dist_top","距箱顶",dist,
+      dist==null?0:(dist>=-2&&dist<=-0.3)?1:dist>0?-1:0,
+      dist==null?"":(dist>=-2&&dist<=-0.3)?"贴箱顶下方埋伏":
+        dist>0?"已冲出箱体":"");
+    var score=parts.reduce(function(a,x){return a+x.score;},0);
+    return {score:score,stars:confidenceStars(score),parts:parts,
+      reasons:reasons,missing:missing};
+  }
+  function combinedRating(input){
+    input=input||{};
+    var conf=confidenceRating(input);
+    var perc=input.perception||null;
+    var align=null,resScore=null;
+    if(perc&&perc.trend&&perc.momentum&&perc.structure&&
+       isFinite(perc.trend.score)&&isFinite(perc.momentum.score)&&
+       isFinite(perc.structure.score)){
+      /* 去重：只取趋势+动量+结构，形态与量能不重复计入综合分 */
+      align=perc.trend.score+perc.momentum.score+perc.structure.score;
+    }else if(input.alignment_score!=null&&isFinite(input.alignment_score)){
+      align=input.alignment_score;
+    }
+    if(perc&&perc.resonance&&isFinite(perc.resonance.score))
+      resScore=perc.resonance.score;
+    else if(input.resonance_score!=null&&isFinite(input.resonance_score))
+      resScore=input.resonance_score;
+    var combined=align==null?null:conf.score+align;
+    return {confidence_score:conf.score,confidence_stars:conf.stars,
+      confidence_reasons:conf.reasons,confidence_missing:conf.missing,
+      confidence_parts:conf.parts,alignment_score:align,
+      resonance_score:resScore,guanshi_stars:guanshiStars(resScore),
+      combined_score:combined,combined_stars:combinedStars(combined)};
+  }
+  function btc1hPct(){
+    var m=state.majors?state.majors.BTCUSDT:null;
+    return m&&m.chg_1h_pct!=null?m.chg_1h_pct:null;
+  }
+  function ratingFor(t,r){
+    if(r&&r.rating)return r.rating;
+    var perc=r?r.perception:null;
+    return combinedRating({
+      box_len:r&&r.box?r.box.box_len:(perc&&perc.form?perc.form.box_len:null),
+      btc_1h_pct:btc1hPct(),
+      vol_mult:perc&&perc.volume?perc.volume.vol_mult:null,
+      oi_change_1h_pct:null, /* 列表行无OI，记缺项0分，不新增全池请求 */
+      chg24:t?t.chg24:(perc?perc.chg24:null),
+      dist_to_box_top_pct:r&&r.status?r.status.dist:
+        (perc&&perc.structure?perc.structure.dist_top_pct:null),
+      perception:perc});
+  }
+  function ensureSnapshotRatings(sig){
+    if(!sig||!sig.entry_snapshot)return;
+    var snap=sig.entry_snapshot;
+    var hasRaw=snap.box_len!=null||snap.change_pct_24h!=null||
+      snap.dist_to_box_top_pct!=null;
+    if(hasRaw||snap.confidence_score===undefined){
+      var rating=combinedRating({box_len:snap.box_len,
+        btc_1h_pct:snap.btc_1h_pct!=null?snap.btc_1h_pct:btc1hPct(),
+        vol_mult:snap.vol_mult_5m!=null?snap.vol_mult_5m:snap.vol_mult_15m,
+        oi_change_1h_pct:snap.oi_change_1h_pct,
+        chg24:snap.change_pct_24h,
+        dist_to_box_top_pct:snap.dist_to_box_top_pct,
+        perception:sig.perception||null,
+        alignment_score:snap.alignment_score,
+        resonance_score:snap.resonance_score});
+      snap.confidence_score=rating.confidence_score;
+      snap.confidence_stars=rating.confidence_stars;
+      snap.confidence_reasons=rating.confidence_reasons;
+      snap.confidence_missing=rating.confidence_missing;
+      if(rating.alignment_score!=null)snap.alignment_score=rating.alignment_score;
+      snap.combined_score=rating.combined_score;
+      snap.combined_stars=rating.combined_stars;
+      if(snap.btc_1h_pct==null)snap.btc_1h_pct=btc1hPct();
+    }
+    if(snap.confidence_stars===undefined)snap.confidence_stars=null;
+    if(snap.confidence_score===undefined)snap.confidence_score=null;
+    if(snap.confidence_reasons===undefined)snap.confidence_reasons=[];
+    if(snap.combined_stars===undefined)snap.combined_stars=null;
+    if(snap.combined_score===undefined)snap.combined_score=null;
+  }
+  function combinedStarHtml(rating){
+    if(!rating||rating.combined_stars==null)
+      return "综合星暂无"+(rating&&rating.resonance_score!=null?
+        "·共振"+rating.resonance_score+"分":"");
+    return '<span class="stars">'+starsText(rating.combined_stars)+'</span>'+
+      rating.combined_stars+'星 <small>信心'+rating.confidence_score+
+      '分·共振'+(rating.resonance_score==null?"—":rating.resonance_score)+'分</small>';
+  }
+  function displayStatusLabel(label){
+    return label==="可以进场"?"做多":label;
+  }
+
   /* ===== 模块：观势台感知层（只观察，不决定买入） =====
    * 铁律：感知只展示，不改买入8条件、不挡开仓、不与登龙三阶信号混账；
    * 标签/计数/胜率全分开。感知结论要等历史验证后老大拍板才能进策略。
@@ -1373,7 +1555,7 @@ var DenglongTerminal = (function () {
     pool=pool||state.pool; rows=rows||state.rows;
     return pool.map(function(t){
       var r=rows[t.symbol];
-      return r&&r.perception?{ticker:t,perception:r.perception,status:r.status}:null;
+      return r&&r.perception?{ticker:t,perception:r.perception,status:r.status,box:r.box,rating:ratingFor(t,r)}:null;
     }).filter(Boolean).sort(function(a,b){
       return b.perception.resonance.score-a.perception.resonance.score||
         (b.ticker.chg24||0)-(a.ticker.chg24||0);
@@ -1388,12 +1570,16 @@ var DenglongTerminal = (function () {
     var mainForm=null,mainN=0;
     Object.keys(forms).forEach(function(k){ if(forms[k]>mainN){mainForm=k;mainN=forms[k];} });
     var starDist={1:0,2:0,3:0,4:0,5:0};
+    var combinedDist={1:0,2:0,3:0,4:0,5:0};
     list.forEach(function(x){
       var st=x.perception.resonance.stars!=null?x.perception.resonance.stars:
         guanshiStars(x.perception.resonance.score);
       if(st!=null)starDist[st]++;
+      var cst=x.rating?x.rating.combined_stars:null;
+      if(cst!=null)combinedDist[cst]++;
     });
-    return {total:list.length,stars:starDist,strong:strong.length,
+    return {total:list.length,stars:starDist,combined_stars:combinedDist,
+      strong:strong.length,
       weak:list.filter(function(x){return x.perception.resonance.label==="弱共振";}).length,
       none:list.filter(function(x){return x.perception.resonance.label==="无共振";}).length,
       main_form:mainForm,main_form_count:mainN,top:list.slice(0,10)};
@@ -1900,6 +2086,8 @@ var DenglongTerminal = (function () {
               perception:perceive({symbol:x.ticker.symbol,rows15:x.rows15,
                 dailyRows:x.dailyRows,box:box,price:x.ticker.price,
                 chg24:x.ticker.chg24,now:now})};
+            state.rows[x.ticker.symbol].rating=
+              ratingFor(x.ticker,state.rows[x.ticker.symbol]);
             if(isCand)candidates.push(x);
           });
           state.candidates=candidates.length;
@@ -1908,7 +2096,7 @@ var DenglongTerminal = (function () {
               if(!rows5)return null;
               var sig=evaluate({symbol:x.ticker.symbol,chg24:x.ticker.chg24,
                 pool_rank:x.ticker.pool_rank,rows15:x.rows15,rows5:rows5,
-                dailyRows:x.dailyRows,now:now});
+                dailyRows:x.dailyRows,now:now,btc_1h_pct:btc1hPct()});
               state.rows[x.ticker.symbol].eval=sig;
               state.rows[x.ticker.symbol].status=
                 rowStatus(x.ticker,sig.box||x.box,x.lowInfo,sig);
@@ -1916,11 +2104,17 @@ var DenglongTerminal = (function () {
                 symbol:x.ticker.symbol,rows15:x.rows15,rows5:rows5,
                 dailyRows:x.dailyRows,box:sig.box||x.box,price:x.ticker.price,
                 chg24:x.ticker.chg24,now:now});
+              state.rows[x.ticker.symbol].rating=
+                ratingFor(x.ticker,state.rows[x.ticker.symbol]);
               if(!sig.pass)return null;
               var perc=state.rows[x.ticker.symbol].perception;
+              sig.perception=perc;
               sig.entry_snapshot.resonance_score=perc?perc.resonance.score:null;
               sig.entry_snapshot.guanshi_stars=perc?
                 guanshiStars(perc.resonance.score):null;
+              sig.entry_snapshot.btc_1h_pct=btc1hPct();
+              sig.entry_snapshot.alignment_score=perc?
+                perc.trend.score+perc.momentum.score+perc.structure.score:null;
               return oiSnapshot(x.ticker.symbol).then(function(oi){
                 sig.entry_snapshot.oi=oi.oi;
                 sig.entry_snapshot.oi_change_30m_pct=oi.oi_change_30m_pct;
@@ -2141,7 +2335,7 @@ var DenglongTerminal = (function () {
       '<div class="toolbar"><button data-act="csv">导出登龙三阶账本 CSV</button>'+
       '<button data-act="entries-csv">导出记账明细 CSV</button>'+
       '<button data-act="json">导出 JSON（含流水）</button></div></section>'+
-      guanshiStarStatsHtml();
+      allStarStatsHtml();
   }
   function kpi(k,v,s,c,goto){
     return '<div class="kpi'+(goto?" clickable":"")+'"'+
@@ -2166,7 +2360,7 @@ var DenglongTerminal = (function () {
       stateCell("强势币 >5%",ms.strong+" 个")+
       stateCell("箱体成立",ms.box_count+" 个")+
       stateCell("贴箱顶观察",ms.watch_count+" 个")+
-      stateCell("可以进场",ms.enter_count+" 个",ms.enter_count?"up":"")+
+      stateCell("做多",ms.enter_count+" 个",ms.enter_count?"up":"")+
       stateCell("最近扫描",state.scanAt?fmtTime(state.scanAt).slice(11):"—")+
       stateCell("行情新旧",ageText(state.pricesAt)+(stale?" 已过期":""),stale?"warnv":"")+
       '</div>';
@@ -2189,14 +2383,14 @@ var DenglongTerminal = (function () {
     var price=state.prices[t.symbol]!=null?state.prices[t.symbol]:t.price;
     var flow=r?r.net_flow_15m:null;
 
-    var res=r&&r.perception?r.perception.resonance:null;
+    var rating=r?ratingFor(t,r):null;
     return '<div class="mrow row" data-sym="'+esc(t.symbol)+'">'+avatarHtml(t.symbol)+
       '<span class="msym"><span class="sym">'+esc(baseSym(t.symbol))+'</span>'+
-      '<span class="tag mstatus '+st.cls+'">'+esc(st.label)+'</span>'+
+      (st.label==="可以进场"?'<span class="tag mstatus enter">做多</span>':"")+
       (held&&held[t.symbol]?'<span class="tag held">持仓'+held[t.symbol]+'</span>':"")+
       '<span class="msub">合约 · 24h '+fmtVol(t.quoteVol)+
-      (res?' · <span class="stars">'+starsText(guanshiStars(res.score))+'</span>'+
-        guanshiStars(res.score)+'星·共振'+res.score+'分':"")+'</span></span>'+
+      (rating&&rating.combined_stars!=null?' · '+combinedStarHtml(rating):"")+
+      '</span></span>'+
       '<span class="mpx" data-px="'+esc(t.symbol)+'">'+fmtPx(price)+'</span>'+
       '<span class="mchg '+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span>'+
       '<span class="mflow '+(flow==null?"none":cls(flow))+'">'+fmtFlow(flow)+'</span>'+
@@ -2239,10 +2433,10 @@ var DenglongTerminal = (function () {
       esc(state.search)+'"></div>'+
       (state.pool.length?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
       '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">状态标签是我们自己的判定：可以进场 / 贴箱顶观察 / 未达标等；15m净流入=主动净买代理'+
+      '<div class="note">列表状态只显示「做多」（买入8条全过）；15m净流入=主动净买代理'+
       '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
-      '，没抓到显示暂无。观势星级=感知强弱，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
+      '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
   }
   function holdText(openedAt){
     if(!openedAt)return "—";
@@ -2393,7 +2587,7 @@ var DenglongTerminal = (function () {
       '<div class="note">口径：已平扣费净R，未平不算胜率，中断补判单列；'+
       STRATEGY_CONFIG.sample.observe_below+'笔只观察，'+
       STRATEGY_CONFIG.sample.judge_at+'笔后才判定，不自动改规则。</div></section>'+
-      guanshiStarStatsHtml();
+      allStarStatsHtml();
   }
   function logicChain(){
     var C=STRATEGY_CONFIG,P=C.pool,B=C.box,E=C.entry,G=C.gate,R=C.risk,X=C.exit;
@@ -2451,11 +2645,14 @@ var DenglongTerminal = (function () {
       '<li><span class="step">净流入</span><span class="what">主动净买代理 = 2×主动买入成交额 − 总成交额，取最近一根已收盘15m K线，与入场快照 net_flow_15m 同口径</span></li>'+
       '<li><span class="step">数据</span><span class="what">现价/24h涨跌复用 ticker/24hr 全量数据；五币15m K线60秒缓存刷新，新增5请求/分钟约5权重</span></li>'+
       '</ul></section>'+
-      '<section class="card"><h2>观势星级 · 攒样本验证</h2><ul class="chain">'+
-      '<li><span class="step">划分</span><span class="what">按观势共振分：9-10分5星、7-8分4星、5-6分3星、3-4分2星、0-2分1星；无感知数据不标星</span></li>'+
-      '<li><span class="step">定位</span><span class="what">观势星级=感知强弱，样本验证中，不代表胜率、不影响入场；买入仍只认8条件，1星照常可开仓、5星条件不全不开</span></li>'+
-      '<li><span class="step">记账</span><span class="what">每笔开仓快照记当时 guanshi_stars 与 resonance_score，防未来污染；旧仓没记的归未记录，不回填编造</span></li>'+
-      '<li><span class="step">判定线</span><span class="what">按星成绩在分析页/账本统计：每档满30笔看方向、满100笔才谈星级是否有效（单调性+平均盈亏），未平不计胜率</span></li>'+
+      '<section class="card"><h2>综合星 · 信心+观势结合攒样本验证</h2><ul class="chain">'+
+      '<li><span class="step">信心分</span><span class="what">擒龙台时机口径原样：箱体长≥36根+2、28~35根+1、&lt;22根-1；BTC近1h&gt;+0.2%+2、0~+0.2%+1、-0.2~0%-1、&lt;-0.2%-2；量比&lt;1安静+1、&gt;3过热-1；OI近1h&lt;0.5%+1、&gt;2%-1；24h涨幅0~5%+1、&gt;10%或&lt;0%-1；距箱顶-2%~-0.3%+1、已冲出箱体-1。缺数据该项0分不编，详情标注缺哪项；信心星≤-1分1星、0~1分2星、2~3分3星、4~5分4星、≥6分5星</span></li>'+
+      '<li><span class="step">综合分</span><span class="what">综合分=信心分+(观势趋势+动量+结构三项，0~6分)；量能只按信心口径（安静加分），观势量能与形态不重复计入，防两套逻辑打架/重复计分。页面只显示综合星+小字「信心x分·共振y分」</span></li>'+
+      '<li><span class="step">综合分档</span><span class="what">综合分范围-7~14：≥11分5星、8~10分4星、5~7分3星、2~4分2星、≤1分1星。5星需时机与合拍同时强，预计只是少数；全池多数币无箱体/未贴顶，预计以1~3星为主，贴顶候选多在3~4星（分布预期，待样本实测）</span></li>'+
+      '<li><span class="step">数据</span><span class="what">箱长/量比/24h涨幅/距箱顶复用扫描已有数据；BTC近1h用主流币BTC已缓存15m K线算，不新增请求；OI近1h列表行无数据记缺项0分，开仓快照有OI真实值时按真实值计，不新增全池请求</span></li>'+
+      '<li><span class="step">定位</span><span class="what">综合星=时机+合拍，样本验证中，不代表胜率、不影响入场；买入仍只认8条件，综合1星照常可开仓、综合5星条件不全不开。观势星按共振分9-10/7-8/5-6/3-4/0-2划档，只在后台记账对比</span></li>'+
+      '<li><span class="step">记账</span><span class="what">每笔开仓快照记三套：guanshi_stars/resonance_score、confidence_stars/confidence_score/confidence_reasons、combined_stars/combined_score，防未来污染；旧仓没记的归未记录，不回填编造</span></li>'+
+      '<li><span class="step">判定线</span><span class="what">分析页/账本统计三张按星成绩表（观势/信心/综合）同口径：每档满30笔看方向、满100笔才谈有效，三套对比单调性与平均盈亏分离度，选最好的留一套；未平不计胜率</span></li>'+
       '</ul></section>'+
       '<section class="card"><h2>版本与变更记录</h2><ul class="chain">'+changelog+
       '</ul></section>';
@@ -2475,20 +2672,20 @@ var DenglongTerminal = (function () {
         '<span class="c2"><span class="px">'+fmtPx(t.price)+'</span><br>'+
         '<span class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span></span>'+
         '<span class="c3"><span class="tag '+(p.resonance.label==="强共振"?"watch":"")+'">'+
-        '<span class="stars">'+starsText(guanshiStars(p.resonance.score))+'</span>'+
-        guanshiStars(p.resonance.score)+'星 · '+esc(p.resonance.label)+" "+p.resonance.score+'分</span>'+
-        '<span class="why">登龙三阶：'+esc(x.status?x.status.label:"未判定")+
-        '</span></span></div>';
+        combinedStarHtml(x.rating)+' · '+esc(p.resonance.label)+'</span>'+
+        (x.status&&x.status.label==="可以进场"?
+          '<span class="why">登龙三阶：做多</span>':"")+
+        '</span></div>';
     }).join("");
     return '<section class="card"><h2>观势台 · 感知层（六项感知 + 共振）</h2>'+
       '<div class="banner">感知层只观察，不决定买入；登龙三阶买入仍只认8条件。'+
       '共振标签、计数与登龙三阶信号分开，不混账。</div>'+
       '<div class="note">强共振 '+gs.strong+' 个 · 弱共振 '+gs.weak+' 个 · 无共振 '+
       gs.none+' 个（共 '+gs.total+' 个有感知数据），按共振分排序，点币看六项数值。</div>'+
-      '<div class="note">观势星级分布：'+[5,4,3,2,1].map(function(n){
-        return '<span class="stars">'+starsText(n)+'</span>'+n+'星 '+(gs.stars?gs.stars[n]:0)+' 个';
+      '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
+        return '<span class="stars">'+starsText(n)+'</span>'+n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0)+' 个';
       }).join(" · ")+
-      '。观势星级=感知强弱，样本验证中，不代表胜率、不影响入场。</div>'+
+      '。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。</div>'+
       (rows?'<div class="mlist">'+rows+'</div>':
       '<div class="empty">等第一轮扫描完成，感知数据就出来</div>')+'</section>';
   }
@@ -2574,6 +2771,100 @@ var DenglongTerminal = (function () {
     var rank={warn:0,note:1};
     return out.sort(function(a,b){return rank[a.level]-rank[b.level];}).slice(0,3);
   }
+  /* 精选·风险预警（V3.6）：只报真实风险，只提示不自动平仓不改策略 */
+  function featuredRiskAlerts(input){
+    input=input||{};
+    var positions=input.positions!=null?input.positions:ledgerLoad().positions;
+    var prices=input.prices!=null?input.prices:state.prices;
+    var pool=input.pool!=null?input.pool:state.pool;
+    var now=typeof input.now==="number"?input.now:Date.now();
+    var out=[];
+    positions.filter(function(p){return p.status==="open";}).forEach(function(p){
+      var price=prices[p.symbol];
+      if(price==null||!isFinite(price))return;
+      var protect=protectOf(p);
+      var distR=(price-protect)/p.r;
+      if(distR<=0.3)out.push({level:"warn",symbol:p.symbol,kind:"protect",
+        text:baseSym(p.symbol)+" 持仓接近保护价：现价 "+fmtPx(price)+
+          "，距保护价 "+fmtPx(protect)+" 只剩 "+distR.toFixed(2)+
+          "R（≤0.3R），跌破保护价将按规则卖出"});
+      var f=floatPnl(p,price);
+      if(f&&f.r<=-0.7)out.push({level:"warn",symbol:p.symbol,kind:"float_loss",
+        text:baseSym(p.symbol)+" 持仓浮亏 "+fmtR(f.r)+"（"+fmtU(f.usdt)+
+          "，≤-0.7R），入场 "+fmtPx(p.entry)+"，现价 "+fmtPx(price)});
+      if(p.stage===0&&p.struct_price!=null&&
+         (p.struct_below_count>=1||price<=p.struct_price+0.25*p.r))
+        out.push({level:"warn",symbol:p.symbol,kind:"structure",
+          text:baseSym(p.symbol)+" 结构失效临近：现价 "+fmtPx(price)+
+            "，结构位（箱体下四分位）"+fmtPx(p.struct_price)+
+            (p.struct_below_count>=1?
+              "，已有 "+p.struct_below_count+" 根5m收盘低于触发线，再一根触发结构失效全卖":
+              "，已进入结构位上方0.25R内，未触发")});
+    });
+    var backoffUntil=input.backoffUntil!=null?input.backoffUntil:state.backoffUntil;
+    if(backoffUntil&&backoffUntil>now)
+      out.push({level:"warn",symbol:null,kind:"rate_limit",goto:"strategy:status",
+        text:"数据限流：币安限流冷却中，还剩 "+
+          Math.ceil((backoffUntil-now)/1000)+" 秒，期间不开新仓，行情不是实时的"});
+    var pricesAt=input.pricesAt!==undefined?input.pricesAt:state.pricesAt;
+    if(pricesAt&&now-pricesAt>60000)
+      out.push({level:"warn",symbol:null,kind:"stale",goto:"strategy:status",
+        text:"数据陈旧：行情已经 "+Math.round((now-pricesAt)/1000)+
+          " 秒没更新（>60秒），浮盈与保护判定别当实时"});
+    var hb=heartbeatStatus({now:now,
+      lastScanSuccessAt:input.lastScanSuccessAt,
+      backoffUntil:backoffUntil,isOwner:input.isOwner,hidden:input.hidden,
+      err:input.err});
+    if(!hb.ok&&!(backoffUntil&&backoffUntil>now))
+      out.push({level:"warn",symbol:null,kind:"heartbeat",goto:"strategy:status",
+        text:"心跳异常："+(hb.reason||"扫描心跳异常")+
+          "，扫描和持仓保护判定可能延迟"});
+    var majors=input.majors!=null?input.majors:state.majors;
+    MAJOR_SYMBOLS.forEach(function(sym){
+      var m=majors?majors[sym]:null;
+      if(m&&m.score!=null&&m.score<=40)
+        out.push({level:"note",symbol:sym,kind:"major_weak",
+          text:baseSym(sym)+" 主流币偏弱：登龙自研评分 "+m.score+
+            "/100（≤40，"+(m.label||"偏弱")+"），大盘环境不帮忙，只观察不影响入场规则"});
+    });
+    homeSurgeList(pool).forEach(function(t){
+      if(t.chg24!=null&&t.chg24>=15)
+        out.push({level:"note",symbol:t.symbol,kind:"surge_hot",
+          text:baseSym(t.symbol)+" 暴涨榜已涨太多：24h "+fmtPct(t.chg24)+
+            "（≥15%），不满足登龙买入条件2，只观察不追"});
+    });
+    /* 原首页底部风险预警并入此处（老大下令塞到风险预警里面），去重只报一次：
+     * 限流/心跳/结构临近与上面同类已报，不重复；补底部独有的三项。 */
+    var nearest=null;
+    positions.filter(function(p){return p.status==="open";}).forEach(function(p){
+      var price=prices[p.symbol];
+      if(price==null||!isFinite(price))return;
+      var distR=(price-protectOf(p))/p.r;
+      if(!nearest||distR<nearest.dist_r)
+        nearest={symbol:p.symbol,dist_r:distR};
+    });
+    if(nearest&&nearest.dist_r>0.3&&nearest.dist_r<=0.5)
+      out.push({level:"warn",symbol:nearest.symbol,kind:"protect",
+        text:baseSym(nearest.symbol)+" 距保护位只剩 "+
+          nearest.dist_r.toFixed(2)+"R（≤0.5R），注意仓位风险"});
+    var rk=riskStatus(positions,prices,input.ledger||null,now);
+    if(rk.total_remaining_risk_usdt>=16)
+      out.push({level:"note",symbol:null,kind:"total_risk",
+        goto:"home:positions",
+        text:"总剩余风险 "+rk.total_remaining_risk_usdt.toFixed(2)+
+          "U，同时持仓 "+rk.open+" 仓，占用保证金 "+
+          rk.occupied_margin_usdt.toFixed(1)+"U"});
+    if(rk.gap_count>0)
+      out.push({level:"note",symbol:null,kind:"gap",goto:"home:positions:stats",
+        text:"有 "+rk.gap_count+" 笔中断补判记录，统计时单列不混主账"});
+    var seen={},dedup=[];
+    out.forEach(function(a){
+      var key=a.kind+"|"+(a.symbol||"");
+      if(seen[key])return;
+      seen[key]=1; dedup.push(a);
+    });
+    return dedup;
+  }
   function homeMarketList(pool,rows,dir,search){
     pool=(pool||state.pool).slice(); rows=rows||state.rows;
     if(dir==null)dir=state.chgDir;
@@ -2635,7 +2926,7 @@ var DenglongTerminal = (function () {
       overviewCell("account","账户 · 模拟","浮盈亏 "+
         (ps.float_usdt!=null?fmtU(ps.float_usdt):"—"),
         "持仓 "+ps.open+" 仓 · 已平 "+st.closed+" 笔 · "+ACCOUNT_NAME)+
-      overviewCell("signal","信号","可以进场 "+ms.enter_count+" 个",
+      overviewCell("signal","信号","做多 "+ms.enter_count+" 个",
         "贴箱顶观察 "+ms.watch_count+" 个 · 箱体成立 "+ms.box_count+" 个")+
       overviewCell("live","实盘","未开启，先Paper/回测验证",
         "目前不接入 · 开启条件：回测通过 + 模拟样本达标 + 老大拍板","livecell")+
@@ -2672,10 +2963,10 @@ var DenglongTerminal = (function () {
       (state.pool.length?(rows?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
         '<div class="empty">没有符合搜索的币</div>'):
         '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">状态标签是我们自己的判定：可以进场 / 贴箱顶观察 / 未达标等；15m净流入=主动净买代理'+
+      '<div class="note">列表状态只显示「做多」（买入8条全过）；15m净流入=主动净买代理'+
       '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
-      '，没抓到显示暂无。观势星级=感知强弱，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
+      '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
   }
   function homeHtml(){
     var now=Date.now(),led=ledgerLoad();
@@ -2728,27 +3019,55 @@ var DenglongTerminal = (function () {
     if(state.homeTab==="market"){
       html+='<div class="hometab-body">'+homeMarketHtml()+'</div>';
     }else if(state.homeTab==="signals"){
+      if(state.featuredTab!=="open"&&state.featuredTab!=="risk")
+        state.featuredTab="open";
+      var riskList=featuredRiskAlerts({positions:led.positions,now:now});
+      var sigTabs=[["open","信号开仓",sigList.length],
+        ["risk","风险预警",riskList.length]];
+      var sigTabBar='<div class="hometabs sigtabs" data-home="sig-subtabs" role="tablist">'+
+        sigTabs.map(function(t){
+          return '<button data-sig-tab="'+t[0]+'" role="tab" class="'+
+            (state.featuredTab===t[0]?"on":"")+'">'+t[1]+
+            (t[2]?'<span class="tabbadge">'+t[2]+'</span>':"")+'</button>';
+        }).join("")+'</div>';
+      if(state.featuredTab==="risk"){
+        var riskRows=riskList.map(function(a){
+          return '<div class="alertrow'+(a.symbol?" row":"")+'"'+
+            (a.symbol?' data-sym="'+esc(a.symbol)+'"':"")+
+            (a.goto?' data-goto="'+esc(a.goto)+'"':"")+
+            '><span class="lv '+(a.level==="warn"?"dn":"warn")+'">'+
+            (a.level==="warn"?"●":"▲")+'</span><span>'+esc(a.text)+
+            '</span></div>';
+        }).join("");
+        html+='<div class="hometab-body">'+sigTabBar+
+          '<section class="card hero" data-home="signals-risk">'+
+          '<div class="sec-head"><h2>风险预警</h2></div>'+
+          (riskRows||'<div class="empty">暂无风险预警</div>')+
+          '<div class="note">只报真实风险：持仓距保护≤0.5R、浮亏≤-0.7R、'+
+          '结构失效临近、总剩余风险、中断补判、数据限流/陈旧/心跳异常、'+'主流币评分≤40、暴涨榜24h≥15%（原首页底部预警已并入此处，去重只报一次）。'+'只提示，不自动平仓、不改策略；点条目看详情。</div>'+
+          '</section></div>';
+      }else{
       var sigCards=sigList.map(function(t){
         var r=state.rows[t.symbol];
-        var score=r.perception?r.perception.resonance.score:null;
         var rlabel=r.perception?r.perception.resonance.label:"感知未齐";
+        var rating=ratingFor(t,r);
         return '<div class="sigcard row" data-sym="'+esc(t.symbol)+'">'+
-          '<span class="tag '+r.status.cls+'">'+esc(r.status.label)+'</span> '+
-          '<span class="tag watch"><span class="stars">'+
-          (score==null?"":starsText(guanshiStars(score)))+'</span>'+
-          (score==null?"感知未齐":guanshiStars(score)+"星·共振"+score+"分")+'</span>'+
+          '<span class="tag '+r.status.cls+'">'+esc(displayStatusLabel(r.status.label))+'</span> '+
+          '<span class="tag watch">'+combinedStarHtml(rating)+'</span>'+
           '<div class="sym" style="margin-top:6px">'+esc(baseSym(t.symbol))+'</div>'+
           '<div class="chg '+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</div>'+
           '<div class="why2">'+esc(r.status.label==="可以进场"?"买入8条全过":
             "贴箱顶观察 · "+r.status.why)+' · '+esc(rlabel)+'</div>'+
           '<button class="detailbtn" data-sym="'+esc(t.symbol)+'">查看详情</button></div>';
       }).join("");
-      html+='<div class="hometab-body"><section class="card hero" data-home="signals">'+
+      html+='<div class="hometab-body">'+sigTabBar+
+        '<section class="card hero" data-home="signals">'+
         '<div class="sec-head"><h2>市场机会 <span class="mut" style="font-size:11px">（精选信号）</span></h2></div>'+
         (sigCards?'<div class="sigcards">'+sigCards+'</div>':
-          '<div class="empty">现在没有可以进场或贴箱顶观察的信号</div>')+
-        '<div class="note">可以进场 '+ms.enter_count+' 个 · 贴箱顶观察 '+ms.watch_count+
-        ' 个 · 箱体成立 '+ms.box_count+' 个。信号只认买入8条件；观势星级=感知强弱，样本验证中，不代表胜率、不影响入场。</div></section></div>';
+          '<div class="empty">现在没有做多或贴箱顶观察的信号</div>')+
+        '<div class="note">做多 '+ms.enter_count+' 个 · 贴箱顶观察 '+ms.watch_count+
+        ' 个 · 箱体成立 '+ms.box_count+' 个。信号只认买入8条件；综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。</div></section></div>';
+      }
     }else if(state.homeTab==="surge"){
       var surgeRows=surgeList.map(function(t,i){
         var price=state.prices[t.symbol]!=null?state.prices[t.symbol]:t.price;
@@ -2804,14 +3123,13 @@ var DenglongTerminal = (function () {
       '<section class="card" data-home="guanshi"><div class="sec-head">'+
       '<h2>观势台 · 六项感知</h2><span class="tag watch">强共振 '+gs.strong+' 个</span></div>'+
       radarHtml+
-      '<div class="note">观势星级分布：'+[5,4,3,2,1].map(function(n){
-        return n+'星 '+(gs.stars?gs.stars[n]:0);
-      }).join(" · ")+'（个）· 星级=感知强弱，样本验证中，不代表胜率、不影响入场</div>'+
+      '<div class="note">综合星分布：'+[5,4,3,2,1].map(function(n){
+        return n+'星 '+(gs.combined_stars?gs.combined_stars[n]:0);
+      }).join(" · ")+'（个）· 综合星=时机+合拍，样本验证中，不代表胜率、不影响入场</div>'+
       '<button class="more" data-goto="guanshi" style="padding:6px 0 0">观势详情 ›</button></section>'+
       '<div class="stack">';
-    /* 底部小条：策略运行状态 + 风险预警（最小） */
+    /* 底部小条：只留策略运行状态；风险预警已移入精选「风险预警」子标签 */
     var nextScan=state.scanAt?state.scanAt+30000:null;
-    var alerts=riskAlerts(led.positions,state.prices,led,now);
     html+=''+
       '<section class="card" data-home="strategy"><div class="sec-head">'+
       '<h2>策略运行状态</h2><span class="tag '+(mode==="运行中"?"enter":"watch")+'">'+
@@ -2825,14 +3143,7 @@ var DenglongTerminal = (function () {
       (ms.enter_count+ms.watch_count)+' 个</span></span></div>'+
       '<div class="note">实盘未开启，先Paper/回测验证，目前不接入 · 样本 '+rk.closed+
       ' / '+rk.sample_observe+' 观察 · / '+rk.sample_judge+' 判定</div></section>'+
-      '<section class="card" data-home="alerts"><div class="sec-head">'+
-      '<h2>风险预警</h2><button class="more" data-goto="strategy:status">更多 ›</button></div>'+
-      (alerts.length?alerts.map(function(a){
-        return '<div class="alertrow"><span class="lv '+(a.level==="warn"?"dn":"warn")+'">'+
-          (a.level==="warn"?"●":"▲")+'</span><span>'+esc(a.text)+'</span>'+
-          '<span class="at">'+fmtTime(a.at).slice(11,16)+'</span></div>';
-      }).join(""):'<div class="alertrow"><span class="lv up">●</span><span>暂无预警，系统运行正常</span></div>')+
-      '</section></div></div>';
+      '</div></div>';
     return html;
   }
   function strategySummaryHtml(){
@@ -2963,8 +3274,22 @@ var DenglongTerminal = (function () {
       return '<li><span>'+esc(name)+' · <b>'+esc(label)+'</b></span>'+
         '<span class="mut">'+esc(detail)+'</span></li>';
     }
+    var t=state.tickers?state.tickers[sym]:null;
+    var rating=combinedRating({
+      box_len:p.form?p.form.box_len:(r&&r.box?r.box.box_len:null),
+      btc_1h_pct:btc1hPct(),
+      vol_mult:p.volume?p.volume.vol_mult:null,
+      oi_change_1h_pct:null,
+      chg24:t?t.chg24:p.chg24,
+      dist_to_box_top_pct:p.structure?p.structure.dist_top_pct:
+        (r&&r.status?r.status.dist:null),
+      perception:p});
+    var statusRow=state.detailEval&&state.detailEval.pass?
+      row("状态","做多","8条全过"):
+      (r&&r.status?row("状态",displayStatusLabel(r.status.label),
+        r.status.why||""):"");
     return '<h2 style="margin-top:12px">观势台感知（只观察，不决定买入）</h2>'+
-      '<ul class="conds">'+
+      '<ul class="conds">'+statusRow+
       row("趋势",p.trend.label,"MA"+STRATEGY_CONFIG.entry.ma_period+"斜率 "+
         (p.trend.ma_slope_pct==null?"—":p.trend.ma_slope_pct.toFixed(2)+"%")+" · "+
         (p.trend.above_ma?"价在MA上方":"价在MA下方"))+
@@ -2983,10 +3308,15 @@ var DenglongTerminal = (function () {
         (p.breakout.dist_top_pct==null?"—":p.breakout.dist_top_pct.toFixed(2)+"%"))+
       row("量能",p.volume.label,p.volume.source+"量比 "+
         (p.volume.vol_mult==null?"—":p.volume.vol_mult.toFixed(2)))+
-      row("共振",starsText(guanshiStars(p.resonance.score))+" "+
-        guanshiStars(p.resonance.score)+"星 · "+p.resonance.label+" "+p.resonance.score+"分",
+      row("共振",p.resonance.label+" "+p.resonance.score+"分",
         "对齐："+(p.resonance.aligned.join("、")||"无")+" · 拖后腿："+
         (p.resonance.drag.join("、")||"无"))+
+      '<li><span>综合星 · '+combinedStarHtml(rating)+'</span>'+
+      '<span class="mut">信心理由：'+
+      esc(rating.confidence_reasons.join(" · ")||"无加减分项")+
+      (rating.confidence_missing.length?
+        " · 缺数据0分："+esc(rating.confidence_missing.join("、")):"")+
+      ' · 综合星=时机+合拍，样本验证中，不代表胜率、不影响入场</span></li>'+
       '</ul>';
   }
   function detailHtml(){
@@ -3091,6 +3421,8 @@ var DenglongTerminal = (function () {
         state.detail=null; render(); }; });
     app.querySelectorAll("[data-home-tab]").forEach(function(b){
       b.onclick=function(){ state.homeTab=b.getAttribute("data-home-tab"); render(); }; });
+    app.querySelectorAll("[data-sig-tab]").forEach(function(b){
+      b.onclick=function(){ state.featuredTab=b.getAttribute("data-sig-tab"); render(); }; });
     app.querySelectorAll("[data-chg-sort]").forEach(function(b){
       b.onclick=function(){ state.chgDir*=-1; render(); }; });
     app.querySelectorAll(".row[data-sym], .pos[data-sym]").forEach(function(el){
@@ -3241,7 +3573,14 @@ var DenglongTerminal = (function () {
     STRATEGY_CONFIG:STRATEGY_CONFIG,marketState:marketState,
     positionSummary:positionSummary,analyzeMarket:analyzeMarket,
     reviewTrades:reviewTrades,perceive:perceive,guanshiStars:guanshiStars,
+    confidenceStars:confidenceStars,combinedStars:combinedStars,
+    confidenceRating:confidenceRating,combinedRating:combinedRating,
+    ratingFor:ratingFor,combinedStarHtml:combinedStarHtml,
+    displayStatusLabel:displayStatusLabel,btc1hPct:btc1hPct,
     starsText:starsText,guanshiStarStats:guanshiStarStats,
+    confidenceStarStats:confidenceStarStats,combinedStarStats:combinedStarStats,
+    starStats:starStats,starStatsHtml:starStatsHtml,
+    allStarStatsHtml:allStarStatsHtml,
     guanshiStarStatsHtml:guanshiStarStatsHtml,guanShiList:guanShiList,
     guanShiSummary:guanShiSummary,strategyMode:strategyMode,
     heartbeatStatus:heartbeatStatus,riskStatus:riskStatus,
@@ -3249,6 +3588,7 @@ var DenglongTerminal = (function () {
     credentialCheck:credentialCheck,marketTypeCheck:marketTypeCheck,
     riskDiagnosis:riskDiagnosis,overviewHtml:overviewHtml,accountKpi:accountKpi,
     riskLevel:riskLevel,radarSummary:radarSummary,riskAlerts:riskAlerts,
+    featuredRiskAlerts:featuredRiskAlerts,
     homeMarketList:homeMarketList,netFlow15mFromRows:netFlow15mFromRows,netFlowCoverage:netFlowCoverage,marketRowHtml:marketRowHtml,marketHeadHtml:marketHeadHtml,fmtFlow:fmtFlow,homeSignalList:homeSignalList,homeSurgeList:homeSurgeList,refreshNow:refreshNow,
     credentialHtml:credentialHtml,marketTypeHtml:marketTypeHtml,
     marketHtml:marketHtml,homeMarketHtml:homeMarketHtml,analysisHtml:analysisHtml,logicHtml:logicHtml,
@@ -3269,7 +3609,7 @@ var DenglongTerminal = (function () {
       state.classOk=null; state.classCheckedAt=null;
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
-      state.homeTab="market"; state.chgDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
+      state.homeTab="market"; state.featuredTab="open"; state.chgDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
 if(typeof window!=="undefined")window.DenglongTerminal=DenglongTerminal;
