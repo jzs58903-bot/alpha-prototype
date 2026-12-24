@@ -332,7 +332,7 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
 @media(min-width:900px){.aftertabs{grid-template-columns:1.15fr .85fr}}
 .backbtn{border-radius:999px;padding:5px 10px;font-size:12px;color:var(--gold);border:1px solid var(--gold-dim);background:rgba(201,164,92,.06);white-space:nowrap}
 
-/* V3.2 行情行照擒龙台列式：币种｜最新价｜24h涨跌｜净流入15m净额｜K线 */
+/* V3.9 行情行照参考图列式：币种｜最新价｜今日涨跌｜净流入（15分钟）｜K线 */
 .mhead-row,.mrow{display:grid;grid-template-columns:30px minmax(74px,1.25fr) minmax(58px,.9fr) minmax(58px,.85fr) minmax(58px,.9fr) 42px;gap:3px 5px;align-items:center}
 .mhead-row{padding:5px 2px 4px;color:var(--mut);font-size:10.5px;border-bottom:1px solid rgba(201,164,92,.16)}
 .mhead-row .mh-r{text-align:right;white-space:nowrap}
@@ -356,6 +356,27 @@ canvas{background:rgba(13,17,24,.8);border:1px solid var(--line);border-radius:1
  .mrow .mpx{font-size:11.5px}.mrow .mchg,.mrow .mflow{font-size:11px}
  .mrow .kbtn{min-height:32px;padding:3px 6px;font-size:11px}
 }
+
+/* V3.9 列表对齐参考图：整表大卡、紧凑行高、表头排序高亮 */
+.mtable{border:1px solid rgba(201,164,92,.14);border-radius:14px;overflow:hidden;background:rgba(13,17,24,.55)}
+.mtable .mhead-row{padding:8px 8px 7px;font-size:12px}
+.mtable .mrow{padding:8px;min-height:52px}
+.mrow .avatar{flex-basis:30px;width:30px;height:30px;font-size:12px}
+.mrow .msym .sym{font-size:14.5px;font-weight:600}
+.mrow .msub{font-size:11px;margin-top:2px}
+.mrow .mpx{font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.mrow .mchg,.mrow .mflow{font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.mhead-row button.mh-sort{color:var(--mut);font-weight:600}
+.mhead-row button.mh-sort.on{color:var(--gold);font-weight:700}
+.mhead-row .mh-flow small{color:var(--mut)}
+.toolbar input{border-radius:12px;min-height:42px;padding:8px 12px;font-size:13.5px}
+@media(max-width:560px){
+ .mtable .mrow{padding:7px 6px;min-height:50px}
+ .mrow .avatar{flex-basis:28px;width:28px;height:28px}
+ .mrow .msym .sym{font-size:13.5px}
+ .mrow .mpx,.mrow .mchg,.mrow .mflow{font-size:12.5px}
+ .mhead-row{font-size:11.5px}
+}
 </style>
 </head>
 <body>
@@ -370,7 +391,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
-  var UI_VERSION = "v3.8"; /* 界面版本，与策略版本分开 */
+  var UI_VERSION = "v3.9"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -416,7 +437,7 @@ var DenglongTerminal = (function () {
     tickers:null, tickersAt:null, prices:{}, pricesAt:null, pool:[], rows:{},
     scanAt:null, scanStatus:"未扫描", conn:"未连接", err:null,
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
-    search:"", chgDir:-1, homeSearch:"", homeTab:"market", featuredTab:"open",
+    search:"", chgDir:-1, sortKey:"chg", pxDir:-1, homeSearch:"", homeTab:"market", featuredTab:"open",
     ledger:null, classCache:null, klineCache:{},
     isOwner:false, lockId:null, started:false, candidates:0,
     scanStartedAt:null, lastScanDurationMs:null, scanRounds:0,
@@ -2006,7 +2027,7 @@ var DenglongTerminal = (function () {
       (state.majorsErr?" · "+esc(state.majorsErr)+"，显示上次值":"")+'。</div></section>';
   }
   /* V3.8 实时涨跌：币安 priceChangePercent=(lastPrice-openPrice)/openPrice，
-     openPrice 为滚动24h窗口起点价。用30秒扫描存下的 openPrice + 10秒实时价
+     openPrice 为滚动24h窗口起点价。用30秒扫描存下的 openPrice + 5秒实时价
      推算，零新增请求；openPrice 最多旧30秒，窗口滚动误差远小于0.01%。
      只用于显示与排序，入场判定仍用扫描时 chg24 原口径。 */
   function liveChg24(t){
@@ -2412,11 +2433,12 @@ var DenglongTerminal = (function () {
       '<button class="kbtn" data-sym="'+esc(t.symbol)+'">K线</button></div>';
   }
   function marketHeadHtml(){
-    var desc=state.chgDir<0;
+    var byChg=state.sortKey!=="px";
+    var desc=state.chgDir<0,pxDesc=state.pxDir<0;
     return '<div class="mhead-row"><span></span><span>币种</span>'+
-      '<span class="mh-r">最新价</span>'+
-      '<button class="mh-r mh-sort on" data-chg-sort aria-label="24h涨跌排序切换">24h涨跌 '+(desc?"▼":"▲")+'</button>'+
-      '<span class="mh-flow">净流入<small>15m净额</small></span><span></span></div>';
+      '<button class="mh-r mh-sort'+(byChg?"":" on")+'" data-px-sort aria-label="最新价排序切换">最新价 '+(byChg?"⇅":(pxDesc?"▼":"▲"))+'</button>'+
+      '<button class="mh-r mh-sort'+(byChg?" on":"")+'" data-chg-sort aria-label="今日涨跌排序切换">今日涨跌 '+(byChg?(desc?"▼":"▲"):"⇅")+'</button>'+
+      '<span class="mh-flow">净流入<small>15分钟</small></span><span></span></div>';
   }
   function netFlowCoverage(pool){
     pool=pool||state.pool;
@@ -2432,23 +2454,15 @@ var DenglongTerminal = (function () {
   }
   function marketHtml(){
     var held=heldMap();
-    var list=state.pool.slice();
-    if(state.search){
-      var q=state.search.toUpperCase();
-      list=list.filter(function(t){return t.symbol.indexOf(q)>=0;});
-    }
-    list.sort(function(a,b){
-      var d=((liveChg24(a)||0)-(liveChg24(b)||0))*state.chgDir;
-      return d||a.pool_rank-b.pool_rank;
-    });
+    var list=homeMarketList(state.pool,state.rows,state.chgDir,state.search);
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
     return '<section class="card"><h2>行情 · '+STRATEGY_CONFIG.pool.size+
       '币池</h2>'+marketStateBarHtml()+
-      '<div class="toolbar"><input id="search" placeholder="搜币，如 SOL" value="'+
+      '<div class="toolbar"><input id="search" placeholder="搜索币种，如 ETH / SOL" value="'+
       esc(state.search)+'"></div>'+
-      (state.pool.length?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
+      (state.pool.length?'<div class="mtable">'+marketHeadHtml()+'<div class="mlist">'+rows+'</div></div>':
       '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">24h涨跌=币安滚动24小时涨跌幅（实时价推算，10秒跟随重排），与币安App口径一致；列表状态只显示「做多」（买入8条全过），币种后金色小标=当前有持仓；15m净流入=主动净买代理'+
+      '<div class="note">今日涨跌=币安滚动24小时涨跌幅（实时价推算，5秒跟随重排），与币安涨幅/跌幅榜同口径；点表头切换涨跌/价格排序；列表状态只显示「做多」（买入8条全过），币种后金色小标=当前有持仓；15m净流入=主动净买代理'+
       '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
       '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
@@ -2880,15 +2894,22 @@ var DenglongTerminal = (function () {
     });
     return dedup;
   }
-  function homeMarketList(pool,rows,dir,search){
+  function homeMarketList(pool,rows,dir,search,sort){
     pool=(pool||state.pool).slice(); rows=rows||state.rows;
     if(dir==null)dir=state.chgDir;
     if(search){
       var q=String(search).toUpperCase();
       pool=pool.filter(function(t){return t.symbol.indexOf(q)>=0;});
     }
+    var key=sort&&sort.key?sort.key:state.sortKey;
+    var pxDir=sort&&sort.pxDir!=null?sort.pxDir:state.pxDir;
     pool.sort(function(a,b){
-      var d=((liveChg24(a)||0)-(liveChg24(b)||0))*dir;
+      var d;
+      if(key==="px"){
+        var pa=state.prices[a.symbol]!=null?state.prices[a.symbol]:a.price;
+        var pb=state.prices[b.symbol]!=null?state.prices[b.symbol]:b.price;
+        d=((pa||0)-(pb||0))*pxDir;
+      }else d=((liveChg24(a)||0)-(liveChg24(b)||0))*dir;
       return d||a.pool_rank-b.pool_rank;
     });
     return pool;
@@ -2973,12 +2994,12 @@ var DenglongTerminal = (function () {
     var list=homeMarketList(state.pool,state.rows,state.chgDir,state.homeSearch);
     var rows=list.map(function(t){ return marketRowHtml(t,held); }).join("");
     return '<section class="card hero" data-home="core-market">'+
-      '<div class="toolbar"><input id="home-search" placeholder="搜索币种…" value="'+
+      '<div class="toolbar"><input id="home-search" placeholder="搜索币种，如 ETH / SOL" value="'+
       esc(state.homeSearch)+'"></div>'+
-      (state.pool.length?(rows?marketHeadHtml()+'<div class="mlist">'+rows+'</div>':
+      (state.pool.length?(rows?'<div class="mtable">'+marketHeadHtml()+'<div class="mlist">'+rows+'</div></div>':
         '<div class="empty">没有符合搜索的币</div>'):
         '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
-      '<div class="note">24h涨跌=币安滚动24小时涨跌幅（实时价推算，10秒跟随重排），与币安App口径一致；列表状态只显示「做多」（买入8条全过），币种后金色小标=当前有持仓；15m净流入=主动净买代理'+
+      '<div class="note">今日涨跌=币安滚动24小时涨跌幅（实时价推算，5秒跟随重排），与币安涨幅/跌幅榜同口径；点表头切换涨跌/价格排序；列表状态只显示「做多」（买入8条全过），币种后金色小标=当前有持仓；15m净流入=主动净买代理'+
       '（2×主动买入额−成交额，最近已收盘15m），覆盖 '+
       netFlowCoverage().covered+' / '+state.pool.length+
       '，没抓到显示暂无。综合星=时机+合拍，样本验证中，不代表胜率、不影响入场。点币看K线和8条逐项。</div></section>';
@@ -3442,7 +3463,15 @@ var DenglongTerminal = (function () {
     app.querySelectorAll("[data-sig-tab]").forEach(function(b){
       b.onclick=function(){ state.featuredTab=b.getAttribute("data-sig-tab"); render(); }; });
     app.querySelectorAll("[data-chg-sort]").forEach(function(b){
-      b.onclick=function(){ state.chgDir*=-1; render(); }; });
+      b.onclick=function(){
+        if(state.sortKey!=="chg")state.sortKey="chg";
+        else state.chgDir*=-1;
+        render(); }; });
+    app.querySelectorAll("[data-px-sort]").forEach(function(b){
+      b.onclick=function(){
+        if(state.sortKey!=="px"){ state.sortKey="px"; state.pxDir=-1; }
+        else state.pxDir*=-1;
+        render(); }; });
     app.querySelectorAll(".row[data-sym], .pos[data-sym]").forEach(function(el){
       el.onclick=function(){ openDetail(el.getAttribute("data-sym")); }; });
     app.querySelectorAll("[data-iv]").forEach(function(b){
@@ -3605,7 +3634,7 @@ var DenglongTerminal = (function () {
     setInterval(function(){
       if(document.hidden||!state.isOwner)return;
       refreshPrices().then(function(){ patchPrices(); });
-    },10000);
+    },5000);
     setInterval(function(){
       state.heartbeatAt=Date.now();
       var wasOwner=state.isOwner;
@@ -3671,7 +3700,7 @@ var DenglongTerminal = (function () {
       state.classOk=null; state.classCheckedAt=null;
       state.majors={}; state.majorsAt=0; state.majorsErr=null;
       state.majorsInflight=null; state.tickers=null; state.detail=null;
-      state.homeTab="market"; state.featuredTab="open"; state.chgDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
+      state.homeTab="market"; state.featuredTab="open"; state.chgDir=-1; state.sortKey="chg"; state.pxDir=-1; state.homeSearch=""; state.search=""; state.posTab="open"; state.view="home"; }};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=DenglongTerminal;
 if(typeof window!=="undefined")window.DenglongTerminal=DenglongTerminal;
