@@ -5,63 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>登龙三阶 · 行情终端</title>
 <style>
-:root{--bg:#0b0e13;--panel:#12161f;--panel2:#171c28;--line:#232a3a;--txt:#e8ecf3;--mut:#8b94a7;--up:#22c07a;--dn:#f6465d;--gold:#e8b64c;--blue:#4c9aff;--warn:#ffb020}
+:root{--bg:#0a0d12;--panel:#12161f;--panel2:#171d29;--line:#242c3d;--txt:#e9edf5;--mut:#8b94a7;--up:#22c07a;--dn:#f6465d;--gold:#e8b64c;--gold-dim:#6b4d12;--blue:#4c9aff;--warn:#ff8a3d;--radius:12px;--gap:8px;--nav-h:56px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
 button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 button.on{background:var(--gold);color:#171106;border-color:var(--gold);font-weight:700}
-input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:7px 9px;font:inherit;width:100%}
-.wrap{max-width:980px;margin:0 auto;padding:8px 8px 76px}
-.top{position:sticky;top:0;z-index:20;background:rgba(11,14,19,.96);padding:8px 0 6px;border-bottom:1px solid var(--line)}
+input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:7px 9px;font:inherit;width:100%;min-width:0}
+.wrap{max-width:980px;margin:0 auto;padding:8px 8px calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px)}
+.top{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.97);padding:8px 0 6px;border-bottom:1px solid var(--gold-dim)}
 h1{font-size:19px;margin:0}h1 .sub{font-size:11px;color:var(--gold);font-weight:600;margin-left:6px}
 .status{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--mut);font-size:11.5px;margin-top:4px}
 .status b{color:var(--txt)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:4px}
 .dot.ok{background:var(--up)}.dot.bad{background:var(--dn)}.dot.warn{background:var(--warn)}
-.banner{margin:8px 0;padding:8px 10px;border-radius:10px;background:#2a1d08;border:1px solid #6b4d12;color:#ffd88a;font-size:12px}
+.banner{margin:8px 0;padding:8px 10px;border-radius:10px;background:#2a1d08;border:1px solid var(--gold-dim);color:#ffd88a;font-size:12px}
 .banner.red{background:#2c1016;border-color:#6e2434;color:#ffb3bc}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin:var(--gap) 0;min-width:0}
 .card h2{font-size:13px;margin:0 0 8px;color:var(--gold)}
+.card.hero{border-color:var(--gold-dim)}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 @media(max-width:560px){.kpis{grid-template-columns:repeat(3,1fr)}}
 .kpi{background:var(--panel2);border-radius:9px;padding:7px 8px;min-width:0}
 .kpi .k{display:block;color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi .v{display:block;font-size:15px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpi .s{display:block;color:var(--mut);font-size:10.5px}
-.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.gold{color:var(--gold)}
+.kpi .v{display:block;font-size:15px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.kpi .s{display:block;color:var(--mut);font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.gold{color:var(--gold)}.warn{color:var(--warn)}
 .note{color:var(--mut);font-size:11.5px;margin-top:7px}
-.toolbar{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.toolbar input{flex:1;min-width:130px}.toolbar button{white-space:nowrap;padding:6px 8px;font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th{color:var(--mut);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
-th:first-child,td:first-child{text-align:left}td{padding:6px 4px;border-bottom:1px solid #1a2030;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-tr.row{cursor:pointer}tr.row:active{background:var(--panel2)}
+.toolbar{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.toolbar input{flex:1;min-width:120px}.toolbar button{white-space:nowrap;padding:6px 8px;font-size:12px}
+.subnav{display:flex;gap:6px;margin:8px 0;overflow-x:auto;padding-bottom:2px}
+.subnav button{flex:1;white-space:nowrap;padding:7px 4px;font-size:12.5px;border-radius:9px}
 .sym{font-weight:700}.rank{color:var(--mut);font-size:11px;margin-right:5px}
-.tag{display:inline-block;padding:1px 6px;border-radius:20px;font-size:11px;border:1px solid var(--line);color:var(--mut)}
+.tag{display:inline-block;padding:1px 6px;border-radius:20px;font-size:11px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .tag.enter{background:var(--up);color:#04150c;border-color:var(--up);font-weight:800}
-.tag.watch{color:var(--gold);border-color:#6b4d12}.tag.box{color:var(--blue);border-color:#274a75}
+.tag.watch{color:var(--gold);border-color:var(--gold-dim)}.tag.box{color:var(--blue);border-color:#274a75}
 .tag.held{color:#171106;background:var(--gold);border-color:var(--gold);font-weight:700}
-.why{display:block;color:var(--mut);font-size:10.5px;max-width:160px;white-space:normal;text-align:right;margin-left:auto}
-.pos{border:1px solid var(--line);border-radius:11px;padding:9px;margin:7px 0;background:var(--panel2)}
+.tag.long{color:var(--up);border-color:#14532d;font-weight:700}
+.why{display:block;color:var(--mut);font-size:10.5px;white-space:normal}
+.mlist{display:flex;flex-direction:column}
+.mrow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.85fr);gap:4px 8px;align-items:center;padding:8px 2px;border-bottom:1px solid #1a2030;cursor:pointer;min-width:0}
+.mrow:active{background:var(--panel2)}
+.mrow .c2{text-align:right;font-variant-numeric:tabular-nums;min-width:0}
+.mrow .c3{text-align:right;min-width:0}
+.mrow .px{font-weight:700;font-size:13.5px;white-space:nowrap}
+.mrow .sub2{color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos{border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin:7px 0;background:var(--panel2);cursor:pointer;min-width:0}
+.pos:active{border-color:var(--gold-dim)}
 .pos .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.pos .sym{font-size:15px}.pnl{font-size:15px;font-weight:800;text-align:right}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px 8px;margin-top:7px;font-size:11.5px}
+.pos .sym{font-size:16px}.pnl{font-size:16px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.pnl small{font-size:11px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px;margin-top:8px;font-size:11.5px}
 @media(max-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
 .grid .k{display:block;color:var(--mut);font-size:10.5px}
+.grid .v{font-variant-numeric:tabular-nums;word-break:break-word}
 .meta{color:var(--mut);font-size:11px;margin-top:7px;word-break:break-all}
+.basis{color:var(--mut);font-size:11px;margin-top:5px;border-top:1px dashed #1f2739;padding-top:5px}
 .empty{color:var(--mut);text-align:center;padding:22px 0}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(14,18,26,.98);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.nav button{flex:1;background:none;border:0;border-radius:0;padding:10px 0 9px;color:var(--mut);font-size:11.5px;white-space:nowrap}
-.nav button.on{background:none;color:var(--gold);font-weight:800;border-top:2px solid var(--gold)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(13,17,24,.98);border-top:1px solid var(--gold-dim);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;background:none;border:0;border-radius:0;padding:12px 0 10px;color:var(--mut);font-size:13px;white-space:nowrap}
+.nav button.on{background:none;color:var(--gold);font-weight:800;box-shadow:inset 0 2px 0 var(--gold)}
 .conds{list-style:none;margin:6px 0;padding:0}.conds li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1a2030;font-size:12px}
 .conds .pass{color:var(--up);font-weight:700}.conds .fail{color:var(--dn);font-weight:700}
 canvas{width:100%;height:280px;display:block;background:#0d1119;border-radius:10px}
 .rules p,.rules li{font-size:12.5px}.rules ul{padding-left:18px;margin:5px 0}
 .legend{font-size:11px;color:var(--mut);margin-top:5px}
-.scrollx{overflow-x:auto}
 .statebar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:7px 0}
 @media(max-width:560px){.statebar{grid-template-columns:repeat(4,1fr)}}
 .statebar .cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 7px;min-width:0}
 .statebar .k{display:block;color:var(--mut);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.statebar .v{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statebar .v{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .statebar .warnv{color:var(--warn)}
 .possum{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;margin:7px 0;padding:8px 10px;border-radius:10px;font-size:12px}
 .possum .mut{font-size:11px}
@@ -74,8 +84,13 @@ canvas{width:100%;height:280px;display:block;background:#0d1119;border-radius:10
 .chain .ver{color:var(--mut);font-size:10.5px;white-space:nowrap}
 .overview .v{white-space:normal;font-size:12.5px;line-height:1.35}
 .overview .s{display:block;color:var(--mut);font-size:10.5px;margin-top:2px;line-height:1.35}
-.overview .livecell{border-color:#6b4d12;background:#2a1d08}
+.overview .livecell{border-color:var(--gold-dim);background:#2a1d08}
 .overview .livecell .v{color:#ffd88a}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid #1a2030;font-size:12px;align-items:baseline}
+.prow .pv{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec-head .more{background:none;border:0;color:var(--gold);font-size:12px;padding:2px 0;white-space:nowrap}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}.statebar{grid-template-columns:repeat(5,1fr)}}
 </style>
 </head>
 <body>
@@ -90,6 +105,7 @@ var DenglongTerminal = (function () {
   var LEDGER_KEY = "denglong-terminal-v1";
   var CLASS_KEY = "denglong-exchange-info-v1";
   var LOCK_KEY = "denglong-terminal-lock-v1";
+  var UI_VERSION = "v2.2"; /* 界面版本，与策略版本分开 */
 
   /* ===== 模块：策略配置（唯一参数源）=====
    * 引擎、页面逻辑视图、参数表都只读这份配置。改参数=改这里并升 version、
@@ -131,7 +147,7 @@ var DenglongTerminal = (function () {
     arm_r:null, arm_protect_r:0, tp1_r:2, tp1_portion:0.4, tp1_protect_r:1,
     tp2_r:3, tp2_portion:0.3, tail_floor_r:1, trail_r:1 };
   var state = {
-    view:"market", detail:null, detailIv:"15m", detailRows:null, detailEval:null, detailErr:null,
+    view:"home", posTab:"open", stratTab:"strategy", detail:null, detailIv:"15m", detailRows:null, detailEval:null, detailErr:null,
     tickers:null, tickersAt:null, prices:{}, pricesAt:null, pool:[], rows:{},
     scanAt:null, scanStatus:"未扫描", conn:"未连接", err:null,
     backoffUntil:0, backoffStreak:0, inflight:null, priceInflight:null,
@@ -1699,65 +1715,115 @@ var DenglongTerminal = (function () {
       var r=state.rows[t.symbol];
       var st=r?r.status:{label:"未判定",cls:"",why:"等本轮扫描",dist:null};
       var price=state.prices[t.symbol]!=null?state.prices[t.symbol]:t.price;
-      return '<tr class="row" data-sym="'+esc(t.symbol)+'"><td><span class="rank">'+
-        t.pool_rank+'</span><span class="sym">'+esc(t.symbol.replace(/USDT$/,""))+'</span>'+
+      return '<div class="mrow row" data-sym="'+esc(t.symbol)+'"><span><span class="rank">'+
+        t.pool_rank+'</span><span class="sym">'+esc(baseSym(t.symbol))+'</span>'+
         (held[t.symbol]?' <span class="tag held">持仓'+held[t.symbol]+'</span>':"")+
-        '</td><td data-px="'+esc(t.symbol)+'">'+fmtPx(price)+'</td>'+
-        '<td class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</td><td>'+fmtVol(t.quoteVol)+
-        '</td><td>'+(st.dist==null?"—":st.dist.toFixed(2)+"%")+
-        '</td><td><span class="tag '+st.cls+'">'+esc(st.label)+'</span>'+
-        '<span class="why">'+esc(st.why)+'</span></td><td>'+
+        '<span class="why">成交额 '+fmtVol(t.quoteVol)+' · 距箱顶 '+
+        (st.dist==null?"—":st.dist.toFixed(2)+"%")+'</span></span>'+
+        '<span class="c2"><span class="px" data-px="'+esc(t.symbol)+'">'+fmtPx(price)+
+        '</span><br><span class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span></span>'+
+        '<span class="c3"><span class="tag '+st.cls+'">'+esc(st.label)+'</span>'+
+        '<span class="why">'+esc(st.why)+'</span>'+
         (r&&r.perception?'<span class="tag '+
-          (r.perception.resonance.label==="强共振"?"watch":"")+'">'+
-          esc(r.perception.resonance.label)+" "+r.perception.resonance.score+"分</span>":"—")+
-        '</td></tr>';
+          (r.perception.resonance.label==="强共振"?"watch":"")+'">观势 '+
+          esc(r.perception.resonance.label)+" "+r.perception.resonance.score+"分</span>":"")+
+        '</span></div>';
     }).join("");
     function sortBtn(key,label){
       return '<button data-sort="'+key+'" class="'+(state.sortKey===key?"on":"")+'">'+label+'</button>';
     }
-    return overviewHtml()+'<section class="card"><h2>登龙三阶行情 · '+STRATEGY_CONFIG.pool.size+
-      '币池（交易对 / 行情 / 市场状态统一看）</h2>'+marketStateBarHtml()+
-      positionSummaryHtml()+
+    return '<section class="card"><h2>行情 · '+STRATEGY_CONFIG.pool.size+
+      '币池</h2>'+marketStateBarHtml()+
       '<div class="toolbar"><input id="search" placeholder="搜币，如 SOL" value="'+
       esc(state.search)+'">'+sortBtn("pool_rank","排名")+sortBtn("chg24","涨幅")+
       sortBtn("quoteVol","成交额")+sortBtn("dist","距箱顶")+'</div>'+
-      (state.pool.length?'<div class="scrollx"><table><thead><tr><th>币</th><th>现价</th>'+
-      '<th>24h涨幅</th><th>24h成交额</th><th>距箱顶</th><th>状态</th><th>观势</th></tr></thead><tbody>'+rows+
-      '</tbody></table></div>':
+      (state.pool.length?'<div class="mlist">'+rows+'</div>':
       '<div class="empty">'+(state.isOwner?"正在拉行情…":"另一个标签正在跑，本页只看账本")+'</div>')+
       '<div class="note">「可以进场」= 买入8条完整判定全过；「贴箱顶观察」= 预筛过了、贴着箱顶，'+
       '还差页面写的那几条；「箱体中」只显示距箱顶多远，不算信号。点币看K线和8条逐项。</div></section>';
   }
+  function holdText(openedAt){
+    if(!openedAt)return "—";
+    var sec=Math.max(0,Math.floor((Date.now()-openedAt)/1000));
+    if(sec<3600)return Math.floor(sec/60)+"分钟";
+    if(sec<86400)return (sec/3600).toFixed(1)+"小时";
+    return (sec/86400).toFixed(1)+"天";
+  }
+  function nextTrigger(p){
+    var xp=exitParams(p);
+    if(p.stage===2)return "尾仓保护 "+fmtPx(protectOf(p));
+    if(p.stage===1)return xp.tp2_r+"R卖"+Math.round(xp.tp2_portion*100)+"% @ "+
+      fmtPx(p.entry+xp.tp2_r*p.r);
+    if(xp.arm_r!=null&&p.highest<p.entry+xp.arm_r*p.r)
+      return xp.arm_r+"R保本 @ "+fmtPx(p.entry+xp.arm_r*p.r);
+    return xp.tp1_r+"R卖"+Math.round(xp.tp1_portion*100)+"% @ "+
+      fmtPx(p.entry+xp.tp1_r*p.r);
+  }
   function posCard(p){
     var price=state.prices[p.symbol],f=floatPnl(p,price);
     var snap=p.entry_snapshot||{};
-    return '<div class="pos"><div class="head"><span><span class="sym">'+
-      esc(p.symbol.replace(/USDT$/,""))+'</span> <span class="tag watch">'+
+    var pnlRate=price!=null&&p.entry?(price/p.entry-1)*100:null;
+    return '<div class="pos" data-sym="'+esc(p.symbol)+'"><div class="head"><span><span class="sym">'+
+      esc(baseSym(p.symbol))+'</span> <span class="tag long">做多</span> <span class="tag watch">'+
       esc(stageLabel(p))+'</span></span><span class="pnl '+cls(f?f.usdt:null)+'">'+
-      (f?fmtU(f.usdt)+'<br><small>'+fmtR(f.r)+'</small>':"—")+'</span></div>'+
+      (f?fmtU(f.usdt)+'<br><small>'+fmtR(f.r)+' · '+fmtPct(pnlRate)+'</small>':"—")+'</span></div>'+
       '<div class="grid">'+
-      cell("开仓时间",fmtTime(p.opened_at))+cell("入场价",fmtPx(p.entry))+
-      cell("现价",fmtPx(price))+cell("止损",fmtPx(p.stop))+
-      cell("保护价",fmtPx(protectOf(p)))+cell("剩余仓位",(p.remaining*100).toFixed(0)+"%")+
+      cell("开仓价",fmtPx(p.entry))+cell("现价",fmtPx(price))+
+      cell("止损价",fmtPx(p.stop))+cell("保护价",fmtPx(protectOf(p)))+
+      cell("下一阶触发",nextTrigger(p))+cell("剩余仓位",(p.remaining*100).toFixed(0)+"%")+
+      cell("占用保证金",(p.occupied_margin_usdt||0).toFixed(1)+"U")+
+      cell("单笔风险",(p.risk_usdt!=null?p.risk_usdt:STRATEGY_CONFIG.risk.risk_usdt)+"U")+
       cell("已实现",fmtR(p.realized_r))+cell("结构位",fmtPx(p.struct_price))+
       cell("最高 / MFE",fmtPx(p.highest)+" / "+fmtR(p.mfe_r))+
       cell("最低 / MAE",fmtPx(p.lowest)+" / "+fmtR(p.mae_r))+
+      cell("开仓时间",fmtTime(p.opened_at))+cell("持仓时长",holdText(p.opened_at))+
+      cell("所属策略",STRATEGY_CONFIG.strategy_name+" "+(p.strategy_version||STRATEGY_CONFIG.version))+
       cell("箱顶 / 箱底",fmtPx(p.box_top)+" / "+fmtPx(p.box_bottom))+
-      cell("箱长 / 排名",(p.box_len||"—")+"根 / "+(p.pool_rank||"—"))+
-      '</div><div class="meta">距箱顶 '+(snap.dist_to_box_top_pct==null?"—":
-      snap.dist_to_box_top_pct.toFixed(2)+"%")+' · 入场时24h '+
-      fmtPct(snap.change_pct_24h)+' · event '+esc(p.event_id)+
-      (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+'</div></div>';
+      '</div><div class="basis">开仓依据：低位箱体贴箱顶，距箱顶 '+
+      (snap.dist_to_box_top_pct==null?"—":snap.dist_to_box_top_pct.toFixed(2)+"%")+
+      ' · 箱长 '+(p.box_len||"—")+'根 · 币池排名 '+(p.pool_rank||"—")+
+      ' · 入场时24h '+fmtPct(snap.change_pct_24h)+
+      ' · 买入8条全过触发直接进场</div>'+
+      '<div class="meta">event '+esc(p.event_id)+
+      (p.gap_recovered?' · 中断补判 '+p.gap_sec+'秒（单列）':"")+
+      ' · 点卡片看K线详情</div></div>';
   }
   function cell(k,v){
     return '<span><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></span>';
   }
-  function positionsHtml(){
-    var open=ledgerLoad().positions.filter(function(p){return p.status==="open";})
+  function subNavHtml(kind,items,cur){
+    return '<div class="subnav">'+items.map(function(t){
+      return '<button data-sub-'+kind+'="'+t[0]+'" class="'+
+        (cur===t[0]?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div>';
+  }
+  function openPositionsHtml(){
+    var led=ledgerLoad();
+    var open=led.positions.filter(function(p){return p.status==="open";})
       .sort(function(a,b){return b.opened_at-a.opened_at;});
-    return '<section class="card"><h2>登龙三阶持仓 · '+open.length+' 仓</h2>'+
-      (open.length?open.map(posCard).join(""):'<div class="empty">暂无持仓，等信号</div>')+
-      '</section>';
+    var ps=positionSummary(led.positions,state.prices);
+    var occupied=open.reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
+    return '<section class="card hero"><h2>当前持仓 · '+open.length+' 仓</h2>'+
+      '<div class="kpis">'+
+      kpi("持仓数量",open.length+" 仓","独立模拟账户")+
+      kpi("浮动盈亏",ps.float_usdt!=null?fmtU(ps.float_usdt):"—",
+        ps.float_r!=null?fmtR(ps.float_r):"等行情",cls(ps.float_usdt))+
+      kpi("占用保证金",occupied.toFixed(1)+"U","按单笔风险反算")+
+      kpi("单笔风险",STRATEGY_CONFIG.risk.risk_usdt+"U",
+        STRATEGY_CONFIG.risk.leverage+"倍 · 保证金口径"+STRATEGY_CONFIG.risk.margin_usdt+"U")+
+      '</div>'+(open.length?open.map(posCard).join(""):
+      '<div class="empty">暂无持仓，等信号</div>')+'</section>';
+  }
+  function ledgerStatsHtml(){
+    return accountHtml();
+  }
+  function positionsHtml(){
+    var head='<div class="sec-head"><h2 style="color:var(--gold);font-size:15px;margin:8px 0 0">持仓</h2></div>'+
+      subNavHtml("pos",[["open","当前持仓"],["closed","已平仓"],
+        ["entries","交易明细"],["stats","账本统计"]],state.posTab);
+    if(state.posTab==="closed")return head+closedHtml();
+    if(state.posTab==="entries")return head+entriesHtml();
+    if(state.posTab==="stats")return head+ledgerStatsHtml();
+    return head+openPositionsHtml();
   }
   function closedHtml(){
     var closed=ledgerLoad().positions.filter(function(p){return p.status==="closed";})
@@ -1782,19 +1848,18 @@ var DenglongTerminal = (function () {
   function entriesHtml(){
     var entries=ledgerEntries();
     var rows=entries.map(function(e){
-      return '<tr><td style="text-align:left">'+esc(fmtTime(e.at))+'<br><span class="sym">'+
-        esc(e.symbol.replace(/USDT$/,""))+'</span></td><td style="text-align:left">'+
-        esc(e.label)+'<span class="why" style="text-align:left;margin:0">event '+
-        esc(e.event_id)+'</span></td><td>'+fmtPx(e.price)+'</td><td>'+
-        (e.portion==null?"—":(e.portion*100).toFixed(0)+"%")+'</td><td class="'+
+      return '<div class="prow"><span>'+esc(fmtTime(e.at))+' <span class="sym">'+
+        esc(baseSym(e.symbol))+'</span> '+esc(e.label)+
+        '<span class="why">event '+esc(e.event_id)+' · 卖出 '+
+        (e.portion==null?"—":(e.portion*100).toFixed(0)+"%")+' · 剩余 '+
+        (e.remaining_after==null?"—":(e.remaining_after*100).toFixed(0)+"%")+
+        '</span></span><span class="pv">'+fmtPx(e.price)+'<br><span class="'+
         cls(e.realized_r_step)+'">'+(e.realized_r_step==null?"—":fmtR(e.realized_r_step))+
-        '<br>'+(e.pnl_usdt_step==null?"—":fmtU(e.pnl_usdt_step))+'</td><td>'+
-        (e.remaining_after==null?"—":(e.remaining_after*100).toFixed(0)+"%")+'</td></tr>';
+        ' / '+(e.pnl_usdt_step==null?"—":fmtU(e.pnl_usdt_step))+'</span></span></div>';
     }).join("");
     return '<section class="card"><h2>登龙三阶记账明细 · '+entries.length+' 行</h2>'+
-      (entries.length?'<div class="scrollx"><table><thead><tr><th>时间 / 币</th><th>动作</th>'+
-      '<th>价格</th><th>卖出</th><th>这一步</th><th>剩余</th></tr></thead><tbody>'+rows+
-      '</tbody></table></div>':'<div class="empty">暂无账目，开仓后每一笔都记在这里</div>')+
+      (entries.length?'<div class="mlist">'+rows+'</div>':
+      '<div class="empty">暂无账目，开仓后每一笔都记在这里</div>')+
       '<div class="note">平仓那一步的金额已扣往返费用；分批卖出的金额是那一步实现的。'+
       '尾仓保护价日常抬升不逐条刷屏，只记阶段变化。</div></section>';
   }
@@ -1844,9 +1909,9 @@ var DenglongTerminal = (function () {
     Object.keys(sectionNames).forEach(function(sec){
       Object.keys(C[sec]).forEach(function(k){
         var v=C[sec][k];
-        paramRows.push('<tr><td style="text-align:left">'+esc(sectionNames[sec])+
-          '</td><td style="text-align:left">'+esc(k)+'</td><td>'+
-          esc(Array.isArray(v)?v.join(", "):v)+'</td></tr>');
+        paramRows.push('<div class="prow"><span>'+esc(sectionNames[sec])+
+          ' · '+esc(k)+'</span><span class="pv">'+
+          esc(Array.isArray(v)?v.join(", "):v)+'</span></div>');
       });
     });
     var changelog=C.changelog.map(function(c){
@@ -1862,8 +1927,7 @@ var DenglongTerminal = (function () {
       (exE+X.tp2_r*exR)+'再卖'+Math.round(X.tp2_portion*100)+'%，尾仓保护最低'+
       (exE+X.tail_floor_r*exR)+'。</p></section>'+
       '<section class="card"><h2>参数表（与引擎同一份配置）</h2>'+
-      '<div class="scrollx"><table><thead><tr><th>模块</th><th>参数</th><th>当前值</th></tr></thead><tbody>'+
-      paramRows.join("")+'</tbody></table></div>'+
+      '<div class="mlist">'+paramRows.join("")+'</div>'+
       '<div class="note">只展示，不在线改参；改参数须老大拍板后升版本发布，'+
       '已开仓按开仓时参数快照走，不受影响。</div></section>'+
       '<section class="card"><h2>版本与变更记录</h2><ul class="chain">'+changelog+
@@ -1877,24 +1941,23 @@ var DenglongTerminal = (function () {
       var tags=[p.trend.label,p.form.label,p.momentum.label,p.structure.label,
         p.breakout.label,p.volume.label].map(function(v){
           return '<span class="tag">'+esc(v)+'</span>'; }).join(" ");
-      return '<tr class="row" data-sym="'+esc(t.symbol)+'"><td><span class="sym">'+
-        esc(baseSym(t.symbol))+'</span><span class="why" style="text-align:left;margin:2px 0">'+
-        tags+'</span><span class="why" style="text-align:left;margin:0">对齐：'+
-        esc(p.resonance.aligned.join("、")||"无")+' · 拖后腿：'+
-        esc(p.resonance.drag.join("、")||"无")+'</span></td><td>'+fmtPx(t.price)+
-        '</td><td class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</td><td>'+
-        '<span class="tag '+(p.resonance.label==="强共振"?"watch":"")+'">'+
+      return '<div class="mrow row" data-sym="'+esc(t.symbol)+'"><span><span class="sym">'+
+        esc(baseSym(t.symbol))+'</span><span class="why">'+tags+'</span>'+
+        '<span class="why">对齐：'+esc(p.resonance.aligned.join("、")||"无")+
+        ' · 拖后腿：'+esc(p.resonance.drag.join("、")||"无")+'</span></span>'+
+        '<span class="c2"><span class="px">'+fmtPx(t.price)+'</span><br>'+
+        '<span class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+'</span></span>'+
+        '<span class="c3"><span class="tag '+(p.resonance.label==="强共振"?"watch":"")+'">'+
         esc(p.resonance.label)+" "+p.resonance.score+'分</span>'+
         '<span class="why">登龙三阶：'+esc(x.status?x.status.label:"未判定")+
-        '</span></td></tr>';
+        '</span></span></div>';
     }).join("");
-    return '<section class="card"><h2>观势台 · 感知层</h2>'+
+    return '<section class="card"><h2>观势台 · 感知层（六项感知 + 共振）</h2>'+
       '<div class="banner">感知层只观察，不决定买入；登龙三阶买入仍只认8条件。'+
       '共振标签、计数与登龙三阶信号分开，不混账。</div>'+
       '<div class="note">强共振 '+gs.strong+' 个 · 弱共振 '+gs.weak+' 个 · 无共振 '+
       gs.none+' 个（共 '+gs.total+' 个有感知数据），按共振分排序，点币看六项数值。</div>'+
-      (rows?'<div class="scrollx"><table><thead><tr><th>币 / 六项感知</th><th>现价</th>'+
-      '<th>24h</th><th>共振</th></tr></thead><tbody>'+rows+'</tbody></table></div>':
+      (rows?'<div class="mlist">'+rows+'</div>':
       '<div class="empty">等第一轮扫描完成，感知数据就出来</div>')+'</section>';
   }
   function overviewCell(key,k,v,sub,clsName){
@@ -1925,6 +1988,129 @@ var DenglongTerminal = (function () {
       '</div><div class="note">研究、回测、模拟是一条链：先 Paper / 回测验证，'+
       '再决定是否进入真实交易。实盘目前不接入，这里只展示状态和开启条件，'+
       '没有接入入口。</div></section>';
+  }
+  function accountCoreHtml(){
+    var led=ledgerLoad(),st=stats(led.positions);
+    var ps=positionSummary(led.positions,state.prices);
+    var occupied=led.positions.filter(function(p){return p.status==="open";})
+      .reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
+    return '<section class="card hero" data-home="account"><div class="sec-head">'+
+      '<h2>'+ACCOUNT_NAME+' · '+LEDGER_NAME+'</h2>'+
+      '<button class="more" data-goto="positions:stats">账本统计 ›</button></div>'+
+      '<div class="kpis">'+
+      kpi("浮盈亏",ps.float_usdt!=null?fmtU(ps.float_usdt):"—",
+        ps.float_r!=null?fmtR(ps.float_r):"等行情",cls(ps.float_usdt))+
+      kpi("持仓",ps.open+" 仓","占用保证金 "+occupied.toFixed(1)+"U")+
+      kpi("已平",st.closed+" 笔","胜"+st.wins+" / 负"+st.losses)+
+      kpi("总盈亏",fmtU(st.total_pnl_usdt),fmtR(st.total_r),cls(st.total_pnl_usdt))+
+      '</div><div class="note">只模拟，不真实下单 · 单笔风险 '+
+      STRATEGY_CONFIG.risk.risk_usdt+'U · 样本 '+st.closed+' / '+
+      STRATEGY_CONFIG.sample.observe_below+' 观察 · / '+
+      STRATEGY_CONFIG.sample.judge_at+' 判定</div></section>';
+  }
+  function homeHtml(){
+    var now=Date.now(),led=ledgerLoad();
+    var ms=marketState(state.pool,state.rows);
+    var gs=guanShiSummary(state.pool,state.rows);
+    var ps=positionSummary(led.positions,state.prices);
+    var rk=riskStatus(led.positions,state.prices,led,now);
+    var hb=heartbeatStatus({now:now});
+    var mode=strategyMode({now:now});
+    var backoffSec=Math.max(0,Math.ceil((state.backoffUntil-now)/1000));
+    var stale=state.pricesAt&&now-state.pricesAt>60000;
+    var open=led.positions.filter(function(p){return p.status==="open";})
+      .sort(function(a,b){return b.opened_at-a.opened_at;});
+    var enterList=state.pool.filter(function(t){
+      var r=state.rows[t.symbol];
+      return r&&r.status&&(r.status.label==="可以进场"||r.status.label==="贴箱顶观察");
+    }).slice(0,5);
+    var html="";
+    /* 1 系统连接和数据状态 */
+    html+='<section class="card" data-home="connection"><h2>系统连接与数据状态</h2>'+
+      '<div class="statebar">'+
+      stateCell("连接",backoffSec>0?"限流冷却 "+backoffSec+"秒":state.conn,
+        backoffSec>0?"warnv":state.conn==="已连接"?"up":"warnv")+
+      stateCell("币池覆盖",state.pool.length+" / "+STRATEGY_CONFIG.pool.size)+
+      stateCell("扫描",state.scanStatus)+
+      stateCell("最近扫描",state.scanAt?fmtTime(state.scanAt).slice(11):"—")+
+      stateCell("行情新旧",ageText(state.pricesAt)+(stale?" 已过期":""),stale?"warnv":"")+
+      stateCell("心跳",hb.label,hb.ok?"up":"warnv")+
+      '</div>'+(state.err?'<div class="banner red">扫描错误：'+esc(state.err)+'</div>':"")+
+      '</section>';
+    /* 2 模拟账户核心数据 */
+    html+=accountCoreHtml();
+    /* 3 当前持仓总览和持仓预览 */
+    html+='<section class="card" data-home="positions"><div class="sec-head">'+
+      '<h2>当前持仓 · '+ps.open+' 仓</h2>'+
+      '<button class="more" data-goto="positions:open">全部持仓 ›</button></div>'+
+      '<div class="note">浮盈亏 '+(ps.float_usdt!=null?fmtU(ps.float_usdt):"—")+
+      ' · 未分批'+ps.stages.unbatched+' 保本'+ps.stages.armed+' '+
+      STRATEGY_CONFIG.exit.tp1_r+'R后'+ps.stages.tp1+' 尾仓'+ps.stages.tail+
+      (ps.nearest_protect?' · 最近保护位 '+baseSym(ps.nearest_protect.symbol)+
+        ' 距'+ps.nearest_protect.dist_r.toFixed(2)+'R':"")+'</div>'+
+      (open.length?open.slice(0,3).map(posCard).join(""):
+        '<div class="empty">暂无持仓，等信号</div>')+'</section>';
+    /* 4 可进场信号 */
+    html+='<section class="card" data-home="signals"><div class="sec-head">'+
+      '<h2>可进场信号 · '+ms.enter_count+' 个</h2>'+
+      '<button class="more" data-goto="market">行情 ›</button></div>'+
+      (enterList.length?'<div class="mlist">'+enterList.map(function(t){
+        var r=state.rows[t.symbol];
+        return '<div class="mrow row" data-sym="'+esc(t.symbol)+'"><span>'+
+          '<span class="rank">'+t.pool_rank+'</span><span class="sym">'+
+          esc(baseSym(t.symbol))+'</span><span class="why">'+esc(r.status.why)+
+          '</span></span><span class="c2"><span class="px">'+
+          fmtPx(state.prices[t.symbol]!=null?state.prices[t.symbol]:t.price)+
+          '</span><br><span class="'+cls(t.chg24)+'">'+fmtPct(t.chg24)+
+          '</span></span><span class="c3"><span class="tag '+r.status.cls+'">'+
+          esc(r.status.label)+'</span></span></div>'; }).join("")+'</div>':
+        '<div class="empty">现在没有可以进场的，贴箱顶观察 '+ms.watch_count+' 个</div>')+
+      '</section>';
+    /* 5 市场整体状态 */
+    html+='<section class="card" data-home="market"><h2>市场整体状态</h2>'+
+      marketStateBarHtml()+'</section>';
+    /* 6 观势台摘要 */
+    html+='<section class="card" data-home="guanshi"><div class="sec-head">'+
+      '<h2>观势台摘要</h2><button class="more" data-goto="guanshi">观势 ›</button></div>'+
+      '<div class="note">强共振 '+gs.strong+' 个 · 弱共振 '+gs.weak+
+      ' 个 · 无共振 '+gs.none+' 个（共 '+gs.total+' 个有感知数据）'+
+      (gs.main_form?' · 主要形态 '+esc(gs.main_form):"")+
+      '。感知只观察，不决定买入。</div></section>';
+    /* 7 策略运行状态和风险预警 */
+    html+='<section class="card" data-home="strategy-risk"><div class="sec-head">'+
+      '<h2>策略运行与风险预警</h2>'+
+      '<button class="more" data-goto="strategy:status">状态 ›</button></div>'+
+      '<div class="statebar">'+
+      stateCell("策略",STRATEGY_CONFIG.strategy_name+" "+STRATEGY_CONFIG.version)+
+      stateCell("运行状态",mode,mode==="运行中"?"up":"warnv")+
+      stateCell("总剩余风险",rk.total_remaining_risk_usdt.toFixed(2)+"U",
+        rk.total_remaining_risk_usdt>0?"warnv":"")+
+      stateCell("已锁定",rk.locked_usdt.toFixed(2)+"U")+
+      stateCell("最大回撤",rk.max_drawdown_r.toFixed(2)+"R")+
+      stateCell("样本进度",rk.closed+" / "+rk.sample_observe+" · / "+rk.sample_judge)+
+      '</div>'+(!hb.ok?'<div class="banner red">心跳异常：'+esc(hb.reason||"")+'</div>':"")+
+      '<div class="note">实盘未开启，先Paper/回测验证，目前不接入。</div></section>';
+    return html;
+  }
+  function strategySummaryHtml(){
+    var mode=strategyMode({});
+    var chain=logicChain().map(function(step){
+      return '<li><span class="step">'+esc(step[0])+'</span><span class="what">'+
+        esc(step[1])+'</span><span class="ver">'+esc(STRATEGY_CONFIG.version)+'</span></li>';
+    }).join("");
+    return overviewHtml()+
+      '<section class="card"><h2>'+STRATEGY_CONFIG.strategy_name+' '+
+      STRATEGY_CONFIG.version+' · '+esc(mode)+'</h2><ul class="chain">'+chain+'</ul>'+
+      '<div class="note">完整参数表与变更记录在「逻辑」二级标签；分析与运行监控在「分析」「状态」。</div></section>';
+  }
+  function strategyHtml(){
+    var head='<div class="sec-head"><h2 style="color:var(--gold);font-size:15px;margin:8px 0 0">策略</h2></div>'+
+      subNavHtml("strat",[["strategy","策略"],["analysis","分析"],
+        ["status","状态"],["logic","逻辑"]],state.stratTab);
+    if(state.stratTab==="analysis")return head+analysisHtml();
+    if(state.stratTab==="status")return head+statusHtml();
+    if(state.stratTab==="logic")return head+logicHtml();
+    return head+strategySummaryHtml();
   }
   function credentialHtml(){
     var c=credentialCheck();
@@ -1962,7 +2148,7 @@ var DenglongTerminal = (function () {
     var occupied=led.positions.filter(function(p){return p.status==="open";})
       .reduce(function(a,p){return a+(p.occupied_margin_usdt||0);},0);
     function grid(cells){ return '<div class="statebar">'+cells.join("")+'</div>'; }
-    var html=overviewHtml()+'<section class="card"><h2>状态监控 · 策略</h2>'+grid([
+    var html='<section class="card"><h2>状态监控 · 策略</h2>'+grid([
       stateCell("策略",STRATEGY_CONFIG.strategy_name+" "+STRATEGY_CONFIG.version),
       stateCell("运行状态",mode,mode==="运行中"?"up":"warnv"),
       stateCell("扫描间隔","30秒"),
@@ -2072,7 +2258,7 @@ var DenglongTerminal = (function () {
     var ivs=["5m","15m","1h"].map(function(iv){
       return '<button data-iv="'+iv+'" class="'+(state.detailIv===iv?"on":"")+'">'+iv+'</button>';
     }).join("");
-    return '<section class="card"><div class="toolbar"><button data-act="back">← 返回行情</button>'+
+    return '<section class="card"><div class="toolbar"><button data-act="back">← 返回</button>'+
       ivs+'</div><h2>'+esc(sym)+' · 现价 '+fmtPx(state.prices[sym])+
       (t?' · 24h '+fmtPct(t.chg24):"")+'</h2>'+
       (state.detailErr?'<div class="banner red">'+esc(state.detailErr)+'</div>':"")+
@@ -2093,7 +2279,7 @@ var DenglongTerminal = (function () {
     var stale=state.pricesAt&&now-state.pricesAt>60000;
     var dotCls=backoffSec>0?"warn":state.conn==="已连接"&&!stale?"ok":
       state.conn==="未连接"?"":"bad";
-    var html='<div class="top"><h1>登龙三阶<span class="sub">行情终端 · 独立模拟</span></h1>'+
+    var html='<div class="top"><h1>登龙三阶<span class="sub">行情终端 '+UI_VERSION+' · 独立模拟</span></h1>'+
       '<div class="status"><span><span class="dot '+dotCls+'"></span><b>'+
       esc(backoffSec>0?"限流冷却中":state.conn)+'</b></span>'+
       '<span>币池 <b>'+(state.pool.length||"—")+'</b></span>'+
@@ -2104,21 +2290,16 @@ var DenglongTerminal = (function () {
       backoffSec+' 秒，期间不发请求、不开新仓。页面上的价格是冷却前的，已标注新旧，别当实时。</div>';
     if(!state.isOwner)html+='<div class="banner">另一个标签正在跑登龙三阶终端，'+
       '本页只看账本、不扫描不开仓，避免重复记账。关掉那个标签后本页会自动接管。</div>';
-    html+=accountHtml();
     if(state.detail)html+=detailHtml();
     else if(state.view==="market")html+=marketHtml();
-    else if(state.view==="positions")html+=positionsHtml();
-    else if(state.view==="closed")html+=closedHtml();
-    else if(state.view==="entries")html+=entriesHtml();
-    else if(state.view==="analysis")html+=analysisHtml();
     else if(state.view==="guanshi")html+=guanShiHtml();
-    else if(state.view==="status")html+=statusHtml();
-    else html+=logicHtml();
+    else if(state.view==="positions")html+=positionsHtml();
+    else if(state.view==="strategy")html+=strategyHtml();
+    else html+=homeHtml();
     html+='<div class="note" style="text-align:center">登龙三阶终端页面开着才扫描模拟，'+
       '关页面就停；账本存在本浏览器，清浏览器数据会丢。同一浏览器只开一个标签跑。</div>';
-    var tabs=[["market","行情"],["guanshi","观势台"],["analysis","分析"],
-      ["positions","持仓"],["closed","已平"],["entries","明细"],
-      ["status","状态"],["rules","逻辑"]];
+    var tabs=[["home","总览"],["market","行情"],["guanshi","观势"],
+      ["positions","持仓"],["strategy","策略"]];
     html+='<nav class="nav">'+tabs.map(function(t){
       return '<button data-view="'+t[0]+'" class="'+
         (!state.detail&&state.view===t[0]?"on":"")+'">'+t[1]+'</button>';
@@ -2135,14 +2316,27 @@ var DenglongTerminal = (function () {
     app.querySelectorAll("[data-view]").forEach(function(b){
       b.onclick=function(){ state.view=b.getAttribute("data-view");
         state.detail=null; render(); }; });
+    app.querySelectorAll("[data-sub-pos]").forEach(function(b){
+      b.onclick=function(){ state.posTab=b.getAttribute("data-sub-pos");
+        state.detail=null; render(); }; });
+    app.querySelectorAll("[data-sub-strat]").forEach(function(b){
+      b.onclick=function(){ state.stratTab=b.getAttribute("data-sub-strat");
+        state.detail=null; render(); }; });
+    app.querySelectorAll("[data-goto]").forEach(function(b){
+      b.onclick=function(){
+        var parts=b.getAttribute("data-goto").split(":");
+        state.view=parts[0];
+        if(parts[0]==="positions"&&parts[1])state.posTab=parts[1];
+        if(parts[0]==="strategy"&&parts[1])state.stratTab=parts[1];
+        state.detail=null; render(); }; });
     app.querySelectorAll("[data-sort]").forEach(function(b){
       b.onclick=function(){
         var k=b.getAttribute("data-sort");
         if(state.sortKey===k)state.sortDir*=-1;
         else{ state.sortKey=k; state.sortDir=k==="dist"||k==="pool_rank"?1:-1; }
         render(); }; });
-    app.querySelectorAll("tr.row").forEach(function(tr){
-      tr.onclick=function(){ openDetail(tr.getAttribute("data-sym")); }; });
+    app.querySelectorAll(".row[data-sym], .pos[data-sym]").forEach(function(el){
+      el.onclick=function(){ openDetail(el.getAttribute("data-sym")); }; });
     app.querySelectorAll("[data-iv]").forEach(function(b){
       b.onclick=function(){ state.detailIv=b.getAttribute("data-iv");
         loadDetail(); }; });
@@ -2293,6 +2487,9 @@ var DenglongTerminal = (function () {
     riskDiagnosis:riskDiagnosis,overviewHtml:overviewHtml,
     credentialHtml:credentialHtml,marketTypeHtml:marketTypeHtml,
     marketHtml:marketHtml,analysisHtml:analysisHtml,logicHtml:logicHtml,
+    homeHtml:homeHtml,strategyHtml:strategyHtml,positionsHtml:positionsHtml,
+    closedHtml:closedHtml,entriesHtml:entriesHtml,ledgerStatsHtml:ledgerStatsHtml,
+    posCard:posCard,accountHtml:accountHtml,UI_VERSION:UI_VERSION,
     guanShiHtml:guanShiHtml,statusHtml:statusHtml,
     exportCsv:exportCsv,exportEntriesCsv:exportEntriesCsv,exportJson:exportJson,
     lockAcquire:lockAcquire,lockRelease:lockRelease,render:render,
